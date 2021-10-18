@@ -21,11 +21,11 @@
 
 
 ### Library Functions
-* LibIO
-* LibData
-* LibUnit
-* LibMath
-* LibString
+* [LibIO](https://github.com/Hitonoriol/Methan0l/wiki/LibIO)
+* [LibData](https://github.com/Hitonoriol/Methan0l/wiki/LibData)
+* [LibUnit](https://github.com/Hitonoriol/Methan0l/wiki/LibUnit)
+* [LibMath](https://github.com/Hitonoriol/Methan0l/wiki/LibMath)
+* [LibString](https://github.com/Hitonoriol/Methan0l/wiki/LibString)
 
 ### Classes
 * File
