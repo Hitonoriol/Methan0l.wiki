@@ -1,7 +1,9 @@
+
 # Methan0l Documentation
 ## Contents
 
 ### Basic Syntax
+
 * [Grammar](#grammar)
 * [Data Types](#data-types)
 * [Syntax](#syntax)
@@ -21,6 +23,7 @@
 
 
 ### Library Functions
+
 * [LibIO](https://github.com/Hitonoriol/Methan0l/wiki/LibIO)
 * [LibData](https://github.com/Hitonoriol/Methan0l/wiki/LibData)
 * [LibUnit](https://github.com/Hitonoriol/Methan0l/wiki/LibUnit)
@@ -28,8 +31,9 @@
 * [LibString](https://github.com/Hitonoriol/Methan0l/wiki/LibString)
 
 ### Classes
-* File
-* Random
+
+* [File](https://github.com/Hitonoriol/Methan0l/wiki/File)
+* [Random](https://github.com/Hitonoriol/Methan0l/wiki/Random)
 
 ---
 <br>
@@ -451,4 +455,3 @@ obj.some_method$(arg1, arg2, ...)
 ```
 x = ClassName@static_method$(foo)
 ```  
-
