@@ -1,4 +1,3 @@
-
 # Methan0l Documentation
 ## Contents
 
@@ -297,7 +296,7 @@ Definition:
 module = box {
 	some_field = "Blah blah blah"
 	foo = func @(x) {
-		(x^2)!
+		(x.pow$(2))!
 	}
 }
 
