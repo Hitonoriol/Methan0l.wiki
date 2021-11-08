@@ -21,18 +21,19 @@
 * [Classes](#custom-types-classes)
 
 
-### Library Functions
+### Inbuilt Library Functions
 
-* [LibIO](https://github.com/Hitonoriol/Methan0l/wiki/LibIO)
-* [LibData](https://github.com/Hitonoriol/Methan0l/wiki/LibData)
-* [LibUnit](https://github.com/Hitonoriol/Methan0l/wiki/LibUnit)
-* [LibMath](https://github.com/Hitonoriol/Methan0l/wiki/LibMath)
-* [LibString](https://github.com/Hitonoriol/Methan0l/wiki/LibString)
+* [LibIO](#libio)
+* [LibData](#libdata)
+* [LibUnit](#libunit)
+* [LibMath](#libmath)
+* [LibString](#libstring)
 
-### Classes
 
-* [File](https://github.com/Hitonoriol/Methan0l/wiki/File)
-* [Random](https://github.com/Hitonoriol/Methan0l/wiki/Random)
+### Inbuilt Classes
+
+* [File](#file)
+* [Random](#random)
 
 ---
 <br>
@@ -454,3 +455,273 @@ obj.some_method$(arg1, arg2, ...)
 ```
 x = ClassName@static_method$(foo)
 ```  
+\
+**Class id** of an object can be checked by calling `class_id$()` method as a static method or as a method of an object itself:  
+
+```
+obj = Class.new$(a, b, c)
+obj.class_id$() == Class@class_id$()
+/*              ^^ Evaluates to true */
+```
+
+---
+
+# Inbuilt Library Functions
+
+# LibIO
+## Input / Output Operators & Functions
+
+**Input** operator:  
+`>>idfr` -- get a value from stdin, deduce its type and assign it to the specified identifier in the nearest local scope.  
+
+**String input** function:  
+`read_line$()` -- read string from stdin and return it. Usage: `foo = read_line$()`.
+
+**Output** operator:  
+`%%expr` -- evaluate the expression, convert it to string and print it out to the stdout.  
+
+
+# LibData
+## Data structure operators & functions
+
+### Operators
+
+* `delete(idfr)` -- delete idfr & the value associated with it  
+
+* `typeid(expr)` -- get **typeid** of an evaluated expr.  
+Can be compared to one of type literals:  
+`type int`, `type double`, `type boolean`, `type string`, `type unit`, `type list`, `type func`, `type map`, `type char`, `type object`, `type nil`.  
+
+  Example:  
+
+  ```
+  %%(typeid("foo") == type string) /* Prints "true" */
+  ```
+
+### Generic Functions
+
+* `<Map | List | String>.size$()` -- get size of **string** / **list** / **map**  
+
+* `<Map | List>.clear$()`
+
+* `<Map | List>.for_each$(func)` -- Passes elements / key & value pairs to `action$()` one by one.  
+`action$()` must be a 1-arg Function for **Lists** and 2-arg for **Maps**.
+
+* `convert$(expr, typeid)` -- get a copy of evaluated expr converted to specified type, example:  
+
+  ```
+  bool = convert$("true", type boolean)
+  str = convert$(1337, type string)
+  dbl = convert$("-1.234", type double)
+  ```  
+  
+### Range
+
+Generate a **List** with Integer **Values** in range **[0; n - 1]**:
+
+```
+range$(n)
+```
+\
+Range **[start, n - 1]**:
+```
+range$(start, n)
+```
+\
+Set **{start, start + step, ..., n - 1}**:
+
+```
+range$(start, n, step)
+```  
+
+### Reference operator
+
+Get a reference to the **Value** associated with identifier:  
+`**idfr`
+
+Example:  
+
+```
+foo = 123
+ref = **foo
+/* Now <foo> and <ref> point at the same Value */
+
+%%(++ref)	<-- Outputs 124
+```
+
+
+# LibUnit
+## Functions & operators related to Units
+
+### Persistence
+
+* `persistent(unit_expr)` -- get a persistent copy of Unit (preserves Unit's data table after the execution)  
+
+### Load modules
+
+* `load$(path_str_expr)` -- load a Methan0l source file as a Unit  
+
+### Execution control
+
+* `exit$()` -- stop program execution  
+* `die$(msg)` -- throw an exception with message \<msg>
+* `err$(msg)` -- print \<msg> to stderr
+
+
+# LibMath
+## Common math functions
+
+### Trigonometry
+
+* `rad$(deg)` -- degrees to radians
+* `deg$(rad)` -- radians to degrees
+* `sin$(rad)`
+* `cos$(rad)`
+* `tan$(rad)`
+* `acos$(x)`
+* `asin$(x)`
+* `atan$(x)`
+* `atan2$(x, y)`
+
+### Power functions
+
+* `pow$(x, n)`
+* `sqrt(x)`
+
+### Exponential and logarithmic functions
+
+* `exp$(x)`
+* `log$(x)`
+* `log10$(x)`
+* `logn$(base, x)`
+
+### Rounding
+
+* `ceil$(x)`
+* `floor$(x)`
+
+### Absolute value
+
+* `abs$(x)`
+
+
+# LibString
+## Common String functions
+
+### Functions that don't modify String contents
+
+* `str.substr$(start, [length])`  -- returns a substring of the specified string, starting from the `start`'th character. If length is not specified, the remainder is used.
+
+* `str.find$(substr, [start_pos])` -- returns index of `substr` inside the specified string. If not found, `-1` is returned instead.
+
+* `str.contains$(substr)` -- returns `true` if specified string contains `substr` at least once.
+
+* `str.split$(delim_expr)` -- returns a **List** of tokens.
+
+* `int_val.to_base$(base)` -- returns a **String** representation of the provided **Integer** **Value** converted to base `base`.
+
+### Functions that modify String contents
+* `str.erase$(start, [length])` -- erases a substring from the specified string, starting from the `start`'th character. If length is not specified, the remainder is used.
+
+* `str.replace$(from_str, to_str, [limit])` -- replace `limit` occurrences of `from_str` with `to_str`. If limit is not specified, all occurrences will be replaced.
+
+* `str.insert$(pos, substr)` -- insert `substr` after the `pos`'th character of the provided string.
+
+---
+
+
+# Inbuilt Classes
+
+# File
+
+### Constructor:
+
+```
+file = File.new$(path_str)
+```  
+
+### Methods:
+
+#### Read / Write operations
+
+* `file.open$()` -- open file for reading / writing
+
+* `file.close$()` -- close file
+
+* `file.read_line$()` -- read one line from file as **String**.
+Sets `file.eof` field to **true** if the end of file has been reached.
+
+* `file.write_line$(expr)` -- evaluate expr, convert it to string and write to file
+
+* `file.read_contents$()` -- returns full contents of the managed file as a **String Value**.
+
+#### Miscellaneous
+
+* `file.set$(path)` -- sets the path of the file managed by this object.
+
+* `file.mkdirs$()` -- creates all non-existing directories in the managed path **String**.
+
+* `file.cd$()` -- changes current working directory to the managed path.
+
+* `file.equivalent$(path)` -- returns `true` if managed file is equivalent to the specified file.
+
+* `file.copy_to$(path)` -- copies managed file to the specified directory.
+
+* `file.extension$()` -- returns the file's extension as **String**
+
+* `file.size$()` -- returns file size in bytes as **Integer**
+
+* `file.absolute_path$()` -- returns absolute path to the managed file as **String**
+
+* `file.is_dir$()` -- returns `true` if this file is a directory
+
+* `file.exists$()` -- returns `true` if this file exists
+
+* `file.for_each$(action)` -- iterates recursively through all files in directory `file`, calling `action$(file_name)` for each one of them.
+
+
+### Accessible fields:
+
+* `file.eof` -- **Boolean** **Value**. Set only after calling read operations. **True** if the end of the managed file has been reached.
+
+
+# Random
+
+### Constructors:
+
+```
+rnd = Random.new$()
+rnd = Random.new$(seed)
+```  
+
+If `seed` is not specified, a random one will be used (provided by `std::random_device`).
+
+### Methods:
+
+#### RNG Seeding
+
+* `rnd.get_seed$()` -- returns **Integer Value** of seed used by this rng.
+
+* `rnd.reseed$(new_seed)` -- re-seeds the rng with specified seed,
+
+#### Random Integer
+
+* `rnd.next_int$()` -- returns next pseudo-random **Integer Value** in 64-bit range.
+
+* `rnd.next_int$(n)` -- returns next pseudo-random **Integer Value** in range **[0; n - 1]**.
+
+* `rnd.next_int$(a, b)` -- returns next pseudo-random **Integer Value** in range **[a; b]**.
+
+#### Random Double
+
+* `rnd.next_double$()` -- returns next pseudo-random **Double Value** in range **[0; 1]**.
+
+* `rnd.next_double$(n)` -- returns next pseudo-random **Double Value** in range **[0; n - 1]**.
+
+* `rnd.next_double$(a, b)` -- returns next pseudo-random **Double Value** in range **[a; b - 1]**.
+
+### Random Boolean
+
+* `rnd.next_boolean$()`	-- returns `true` with  **~50%** probability.
+
+* `rnd.next_boolean$(probability)`	-- returns `true` with  probability `probability` in range **[0; 1]**.
