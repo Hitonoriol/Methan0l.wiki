@@ -66,7 +66,9 @@ Every parentless expression is **executed** by the interpreter while expressions
 * Double
 * Boolean
 * String
-* Char
+* Char  
+Literal format: `'c'`, escape sequences are allowed too: `'\n'`, ...
+* Reference
 
 **Data Structures**:
 
@@ -85,7 +87,7 @@ Every parentless expression is **executed** by the interpreter while expressions
 ## Syntax
 
 Aliases used in this section:  
-`expr` -- any expression, for example `a & ((foo * 1.123) >= bar)`.  
+`expr` -- any expression, for example `a && ((foo * 1.123) >= bar)`.  
 `idfr` -- identifier, alphanumeric name (underscores can be a part of idfr too) associated with a **Value**.  
 
 ### Comments
@@ -112,9 +114,11 @@ Any expression's evaluated result can be assigned to an identifier:
 
 #### Input / Output
 
-**Input** operator: `>>idfr` -- get a value from stdin, deduce its type and assign it to the specified identifier in the nearest local scope.  
+**Input** operator: `%> idfr` -- get a value from stdin, deduce its type and assign it to the specified identifier in the nearest local scope.  
 
-**Output** operator: `%%expr` -- evaluate the expression, convert it to string and print it out to the stdout.  
+**Output** operators:
+* `%% expr` -- convert `expr`'s Value to string and print it out to the stdout.
+* `<% expr`  -- print with trailing newline.
 
 #### Arithmetic
 
@@ -192,6 +196,17 @@ foo > bar ? -> {
 
 ```  
 
+\
+Optional `if` and `else` words can also be used in conditional statements to improve readability:  
+
+```
+if (condition) ? -> {
+	...
+} else: -> {
+	...
+}
+```
+
 ### Loops
 
 #### For loop
@@ -221,9 +236,14 @@ do $(as_elem, list) -> {
 
 ### Return Operator
 
-`expr!`  
+Return operators stop the execution of a **Unit** and returns the result of the provided expr evaluation.  
 
-Stops the execution of a **Unit** and returns the result of the provided expr evaluation.  
+**Postfix:**
+* `expr!` -- return by **partial copy** (copies only the pointer for heap-stored types, "full" copy can then be made via the `=` operator)  
+* `expr!!` -- return by reference  
+
+**Prefix:**
+* `return: expr` -- return by **partial copy**.
 
 ### Reserved Identifiers
 
@@ -297,13 +317,21 @@ Definition:
 module = box {
 	some_field = "Blah blah blah"
 	foo = func @(x) {
-		(x.pow$(2))!
+		x.pow$(2)!
 	}
 }
 
-%% module.foo$(5)	/* Prints 25 */
-some_field	/* Prints contents of the field */
+<% module.foo$(5)	/* Prints 25 */
+<% module.some_field	/* Prints contents of the field */
 ```  
+
+**Box** **Units** as well as **Non-persistent** ones can also be imported into the current scope:  
+
+```
+module.import$()
+```
+
+This effectively executes all expressions of `module` in the current scope.
 
 ### Execution Syntax
 
@@ -334,7 +362,7 @@ unit	/* <-- Execution syntax, unit will be executed */
 
 ```
 a = 100; b = -1337
-(a > b ? -> {"a is greater than b";} : -> {"b is greater or equals a";})
+a > b ? -> {"a is greater than b";} : -> {"b is greater or equals a";}
 /* ^^^ Execution syntax, one of the string literals will be executed after the evaluation */
 ```
 
@@ -377,11 +405,18 @@ The expression above is converted to `func$(value, arg1, arg2, ...)` under the h
 Definition:  
 `list = $(expr, expr, expr, ...)`  
 
-Append a new element: `list[] = "New element"`  
-Access an element: `list[expr]`  
-Remove element: `list[~expr]`  
-Get size: `size(list)`  
-Concat all elements to string: `<<list`  
+* Append a new element: `list[] = "New element"`  
+
+* Access an element: `list[expr]`  
+
+* Remove element: `list[~expr]`  
+
+* Get size: `size$(list)`  or `list.size$()`
+
+* Clear: `list.clear$()`
+
+* Join as String: `list.join$()`
+
 \
 Iterate over a list:  
 
@@ -390,6 +425,14 @@ do $(elem, list) -> {
     ...
 }
 ```
+\
+Iterate functionally:
+
+```
+list.for_each(action)
+```
+
+Where `action` is a 1-arg function.
 
 ### Maps
 
@@ -398,15 +441,18 @@ Definition:
 
 Keys in map definition can be specified either with or without quotes: unquoted keys won't be evaluated as identifiers. If you want to use spaces / special characters in a key, you must declare it as a string literal.  
 
-Access existing / Add new element: `map["key"]`  
-When using `[]` operator, expressions inside it are evaluated and converted to string, so string literals must be used to access string keys, even if defined without quotes.  
+* Access existing / Add new element: `map["key"]`  
+  When using `[]` operator, expressions inside it are evaluated and converted to string, so string literals must be used to access string keys, even if defined without quotes.  
 
-Remove element: `map[~"key"]`  
+* Remove element: `map[~"key"]`  
 
-Get size: `size(map)`
+* Get size: `size$(map)` or map.size$()
 
-Get key / value list: `map.list_of$(keys)` / `map.list_of$(values)`.  
-Here `keys` and `values` are reserved words, not identifiers.  
+* Get key / value list: `map.list_of$(keys)` / `map.list_of$(values)`.  
+  Here `keys` and `values` are reserved words, not identifiers.  
+  
+* Clear: `map.clear$()`  
+
 \
 Iterate over a map:  
 
@@ -416,6 +462,14 @@ do $(key, map.list_of$(keys)) -> {
 	...
 }
 ```  
+\
+Iterate functionally:
+
+```
+map.for_each(action)
+```
+
+Where `action` is a 2-arg function (where 1st argument holds current key and 2nd holds current **Value**).  
 
 ### Custom Types (Classes)
 
@@ -472,30 +526,30 @@ obj.class_id$() == Class@class_id$()
 ## Input / Output Operators & Functions
 
 **Input** operator:  
-`>>idfr` -- get a value from stdin, deduce its type and assign it to the specified identifier in the nearest local scope.  
+`%> idfr`
 
 **String input** function:  
-`read_line$()` -- read string from stdin and return it. Usage: `foo = read_line$()`.
+`read_line$()` -- read string from stdin and return it.  
+Usage: `foo = read_line$()`
 
-**Output** operator:  
-`%%expr` -- evaluate the expression, convert it to string and print it out to the stdout.  
-
+**Output** operators:  
+`<% expr`, `%% expr`
 
 # LibData
 ## Data structure operators & functions
 
 ### Operators
 
-* `delete(idfr)` -- delete idfr & the value associated with it  
+* `delete(idfr)` or `delete: idfr` -- delete idfr & the value associated with it  
 
-* `typeid(expr)` -- get **typeid** of an evaluated expr.  
+* `typeid(expr)` or `typeid: expr` -- get **typeid** of an evaluated expr.  
 Can be compared to one of type literals:  
 `type int`, `type double`, `type boolean`, `type string`, `type unit`, `type list`, `type func`, `type map`, `type char`, `type object`, `type nil`.  
 
   Example:  
 
   ```
-  %%(typeid("foo") == type string) /* Prints "true" */
+  %%(typeid: "foo" == type string) /* Prints "true" */
   ```
 
 ### Generic Functions
@@ -510,9 +564,9 @@ Can be compared to one of type literals:
 * `convert$(expr, typeid)` -- get a copy of evaluated expr converted to specified type, example:  
 
   ```
-  bool = convert$("true", type boolean)
-  str = convert$(1337, type string)
-  dbl = convert$("-1.234", type double)
+  bool = "true".convert$(type boolean)
+  str = 1337.convert$(type string)
+  dbl = "-1.234".convert$(type double)
   ```  
   
 ### Range
@@ -549,24 +603,57 @@ ref = **foo
 %%(++ref)	<-- Outputs 124
 ```
 
+### System
+
+* `get_os_name$()`
+
+**Get Methan0l version:**  
+* `get_version_code$()`
+* `get_minor_version$()`
+* `get_release_version$()`
+* `get_major_version$()`
+* `get_version$()` -- returns version string
+
 
 # LibUnit
 ## Functions & operators related to Units
 
 ### Persistence
 
-* `persistent(unit_expr)` -- get a persistent copy of Unit (preserves Unit's data table after the execution)  
+* `unit.make_box$()` -- get a persistent copy of Unit (preserves Unit's data table after the execution)  
 
 ### Load modules
 
-* `load$(path_str_expr)` -- load a Methan0l source file as a Unit  
+* `load$(path_str_expr)` -- load a Methan0l source file as a Unit.  
+
+Loaded Unit can then be immediately executed even without assigning it to an idfr: `load$(path)$()`  
+
+It can also be imported immediately: `load$(path).import$()`
 
 ### Execution control
 
 * `exit$()` -- stop program execution  
-* `die$(msg)` -- throw an exception with message \<msg>
-* `err$(msg)` -- print \<msg> to stderr
 
+* `die$(msg)` -- throw an exception with message `msg`  
+
+* `err$(msg)` -- print `msg` to stderr
+
+* `pause$(msecs)` -- pauses execution for at least `msecs` milliseconds
+
+* `unit.local$(action)` -- execute `action` inside `unit`'s scope.  
+If `unit` is **non-persistent**, it's executed first and `action` is executed after it. `unit`'s data table is then cleared as if after a regular execution.
+
+### Benchmark
+
+* `measure_time$(expr)` -- returns time spent on evaluation of `expr` in milliseconds, discarding the result, if any.
+
+### Reflection
+
+#### Get identifier's value by name
+
+* `unit.identifier$("idfr_name")` -- performs lookup in `unit`'s scope
+
+* `identifier$("idfr_name")` -- global scope lookup
 
 # LibMath
 ## Common math functions
@@ -620,6 +707,8 @@ ref = **foo
 
 * `int_val.to_base$(base)` -- returns a **String** representation of the provided **Integer** **Value** converted to base `base`.
 
+* `str.repeat$(times)`
+
 ### Functions that modify String contents
 * `str.erase$(start, [length])` -- erases a substring from the specified string, starting from the `start`'th character. If length is not specified, the remainder is used.
 
@@ -653,7 +742,11 @@ Sets `file.eof` field to **true** if the end of file has been reached.
 
 * `file.write_line$(expr)` -- evaluate expr, convert it to string and write to file
 
-* `file.read_contents$()` -- returns full contents of the managed file as a **String Value**.
+* `file.read_contents$()` -- returns full contents of the managed file as a **String Value**.  
+Doesn't require the `file` to be `open$()`'d.
+
+* `file.write_contents$(str)` -- writes the whole string `str` to `file`, deleting previous contents, if any.  
+Doesn't require the `file` to be `open$()`'d.
 
 #### Miscellaneous
 
@@ -679,8 +772,15 @@ Sets `file.eof` field to **true** if the end of file has been reached.
 
 * `file.for_each$(action)` -- iterates recursively through all files in directory `file`, calling `action$(file_name)` for each one of them.
 
+* `file.rename$(new_name)`
 
-### Accessible fields:
+* `file.remove$()`
+
+#### Static methods
+
+* `File@cwd$()` -- returns path to current working directory.
+
+#### Accessible fields
 
 * `file.eof` -- **Boolean** **Value**. Set only after calling read operations. **True** if the end of the managed file has been reached.
 
