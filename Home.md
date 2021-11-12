@@ -1,4 +1,4 @@
-# Methan0l Documentation
+# Methan0l Documentation [v0.1 | Revision 9]
 ## Contents
 
 ### Basic Syntax
@@ -109,8 +109,14 @@ Operator exprs can be grouped using `(` `)`.
 
 #### Assignment
 
-Any expression's evaluated result can be assigned to an identifier:   
-`idfr = <expr>`  
+**Copy assignment**  
+Any expression's evaluated result can be assigned to an identifier:     
+`idfr = expr`  
+This effectively creates a **full copy** of the `expr`'s Value. This means that for heap-stored types a new object containing the copy of the `expr`'s Value is created.  
+
+**Move assignment**  
+`src_idfr -> dest_idfr`  
+Creates a temporary **partial copy** of `src_idfr`, removes it from the data table and assigns the **partial copy** to `dest_idfr`.  
 
 #### Input / Output
 
