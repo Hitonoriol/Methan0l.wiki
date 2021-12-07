@@ -1,4 +1,4 @@
-# Methan0l Documentation [v0.1 | Revision 9]
+# Methan0l Documentation [v0.2 | Revision 10]
 ## Contents
 
 ### Basic Syntax
@@ -16,8 +16,11 @@
 * [Units](#units)
 * [Execution Syntax](#execution-syntax)
 * [Functions](#functions)
-* [Lists](#lists)
-* [Maps](#maps)
+* [Lazy evaluation](#unevaluated-expressions)
+* [Container types](#container-types)
+  * [Lists](#lists)
+  * [Sets](#sets)
+  * [Maps](#maps)
 * [Classes](#custom-types-classes)
 
 
@@ -47,7 +50,7 @@ Expressions can be either delimited by a semicolon or a newline (though semicolo
 ```
 foo = 999; bar = 0.0725
 calc = foo * bar + (foo % 3) / bar
-%%(calc)
+%% calc
 ...
 ```
 
@@ -62,27 +65,49 @@ Every parentless expression is **executed** by the interpreter while expressions
 
 **Primitives**:
 
-* Integer
-* Double
-* Boolean
-* String
-* Char  
-Literal format: `'c'`, escape sequences are allowed too: `'\n'`, ...
-* Reference
+* **Nil**
+  * Typeid literal: `type nil`
+  * Literals that evaluate to **Nil**: `nil`, `void`
+* **Integer**
+  * Typeid literal: `type int`
+  * Supports hex (`0x123`) and binary (`0b0110101`) literal formats
+* **Double**
+  * Typeid literal: `type double`
+* **Boolean**
+  * Typeid literal: `type boolean`
+* **String**
+  * Typeid literal: `type string`
+* **Char**  
+  * Typeid literal: `type char`
+  * Literal format: `'c'`, escape sequences are allowed too: `'\n'`, ...
+* **Reference**
+  * Typeid literal: `type reference`
 
 **Data Structures**:
 
-* List
-* Map
+* **List**
+  * Typeid literal: `type list`
+* **Set**
+  * Typeid literal: `type set`
+* **Map**
+  * Typeid literal: `type map`
 
 **Callables**:
 
-* Unit
-* Function
+* **Unit**
+  * Typeid literal: `type unit`
+* **Function**
+  * Typeid literal: `type func`
 
 **Custom types**:
 
-* Object
+* **Object**
+  * Type literal: `type object`
+
+**Unevaluated expressions**:
+* **Expression**
+  * Typeid literal: `type expr`
+  * Returned by `noeval: expr` operator
 
 ## Syntax
 
@@ -118,9 +143,15 @@ This effectively creates a **full copy** of the `expr`'s Value. This means that 
 `src_idfr -> dest_idfr`  
 Creates a temporary **partial copy** of `src_idfr`, removes it from the data table and assigns the **partial copy** to `dest_idfr`.  
 
+**Type-keeping assignment**  
+`idfr := expr`  
+Evaluates `expr` and converts it to the `idfr`'s type before assigning to it.
+
 #### Input / Output
 
 **Input** operator: `%> idfr` -- get a value from stdin, deduce its type and assign it to the specified identifier in the nearest local scope.  
+
+**Input** can also be read as a String using `read_line()` function.
 
 **Output** operators:
 * `%% expr` -- convert `expr`'s Value to string and print it out to the stdout.
@@ -158,60 +189,50 @@ Unary:
 #### Bitwise
 
 Binary:  
-`&`, `|`, `^`  
+`&`, `|`, `^`, `>>`, `<<`  
 \
 Unary:  
 `~`  
 
 ### Conditional (Ternary) Operator
 
-`(expr ? expr : expr)`  
+`condition ? expr_then : expr_else`  
 
 The condition is converted to Boolean and if true, the **Then** expression is evaluated and returned; otherwise -- the **Else** expression result is returned.  
-In **Methan0l** ternary operator is also used instead of conditional operators (by using **execution syntax**). The **else** branch is optional.  
-Example:  
+
+### If-else statements
+
+If-else operator in **Methan0l** uses the same syntax as ternary operator, but with `if` and `else` words used before the conditions and in between the **then** and **else** branches:
 
 ```
 /* if-else */
-(a == b | !c) ? -> {
+if (condition) ? -> {
 	expr1
-	expr2
 	...
-} : -> {
+} else: -> {
 	else_expr1
-	else_expr2
+	...
 }
 
 /* if only */
-foo > bar ? -> {
-	expr
+if (condition) ? -> {
+	expr1
 	...
 }
 
 /* if-elseif-...-else */
-!x ? -> {
-	expr
+if (condition1) ? -> {
+	expr1
 	...
-} : foo == "str" ? -> {
-	elseif_expr
+} else: if (condition2) ? -> {
+	elseif_expr1
 	...
-} : -> {
-	else_expr
+} else: -> {
+	else_expr1
 	...
 }
 
 ```  
-
-\
-Optional `if` and `else` words can also be used in conditional statements to improve readability:  
-
-```
-if (condition) ? -> {
-	...
-} else: -> {
-	...
-}
-```
 
 ### Loops
 
@@ -244,16 +265,16 @@ do $(as_elem, list) -> {
 
 Return operators stop the execution of a **Unit** and returns the result of the provided expr evaluation.  
 
-**Postfix:**
-* `expr!` -- return by **partial copy** (copies only the pointer for heap-stored types, "full" copy can then be made via the `=` operator)  
-* `expr!!` -- return by reference  
-
 **Prefix:**
-* `return: expr` -- return by **partial copy**.
+* `return: expr` -- return by **partial copy** (copies only the pointer for heap-stored types, "full" copy can then be made via the `=` operator).
+
+**Postfix:**
+* `expr!` -- return by **partial copy**. Can be used for short lambda expressions.  
+* `expr!!` -- return by reference  
 
 ### Reserved Identifiers
 
-* `nil` -- evaluates to empty **Value**  
+* `nil` and `void` -- evaluate to empty **Value**  
 * `newl` -- evaluates to the newline character  
 * `true` and `false` -- evaluate to Boolean **Value**  
 
@@ -283,7 +304,7 @@ or using the **invocation syntax**:
 ```
 ...
 
-result = unit$() /* <-- unit's return will be captured, if exists */
+result = unit() /* <-- unit's return will be captured, if exists */
 
 ```
 
@@ -293,11 +314,11 @@ result = unit$() /* <-- unit's return will be captured, if exists */
 
 ```
 ratio = {
-	b == 0 ? -> {"inf"!}
-	((a / b) * 100.0)!
+	if (b == 0) ? -> {"inf"!}
+	return: (a / b) * 100.0
 }
 
-"a is " :: ratio$({a = 9.125; b = 13}) :: "% of b" :: newl
+"a is " :: ratio({a = 9.125; b = 13}) :: "% of b" :: newl
 ```
 
 ### Weak Units
@@ -323,18 +344,20 @@ Definition:
 module = box {
 	some_field = "Blah blah blah"
 	foo = func @(x) {
-		x.pow$(2)!
+		x.pow(2)!
 	}
 }
 
-<% module.foo$(5)	/* Prints 25 */
+<% module.foo(5)	/* Prints 25 */
 <% module.some_field	/* Prints contents of the field */
 ```  
+\
+Any Non-persistent Unit can also be converted to **Box Unit** using `unit.make_box()` function.
 
 **Box** **Units** as well as **Non-persistent** ones can also be imported into the current scope:  
 
 ```
-module.import$()
+module.import()
 ```
 
 This effectively executes all expressions of `module` in the current scope.
@@ -343,7 +366,7 @@ This effectively executes all expressions of `module` in the current scope.
 
 Execution syntax can be used with any expression:  
 
-**Literals** are printed out:  
+**Literals** are converted to string and printed out:  
 
 ```
 "Some string"
@@ -351,6 +374,8 @@ Execution syntax can be used with any expression:
 0.456
 true
 ```
+\
+**String concatenation operator** (`::`) expressions are evaluated and printed out.
 
 \
 **Identifiers** are evaluated and then executed:  
@@ -364,15 +389,6 @@ unit	/* <-- Execution syntax, unit will be executed */
 ```
 
 \
-**Ternary Operators** are evaluated and the result is executed:  
-
-```
-a = 100; b = -1337
-a > b ? -> {"a is greater than b";} : -> {"b is greater or equals a";}
-/* ^^^ Execution syntax, one of the string literals will be executed after the evaluation */
-```
-
-\
 For the expressions not listed here **Execution Syntax** behavior is identical to **Evaluation**.  
 
 ### Functions
@@ -383,28 +399,104 @@ Definition:
 foo = func @(arg1, arg2, arg3 => def_value, ...) {
     expr1
     expr2
-    expr3
+    ...
 }
 ```  
 \
 Can be called using **invocation syntax**:  
 
 ```
-result = foo$(expr1, expr2, ...)
+result = foo(expr1, expr2, ...)
+
+/* or */
+
+result = foo(expr1, expr2, ...)
 ```
 
 \
 Functions can also be called by using **pseudo-method** syntax:  
 ```
-value.func$(arg1, arg2, ...)
+value.func(arg1, arg2, ...)
 ```
 \
-The expression above is converted to `func$(value, arg1, arg2, ...)` under the hood and can be applied even to literals, for example:  
+The expression above is converted to `func(value, arg1, arg2, ...)` under the hood and can be applied even to literals, for example:  
 
 ```
-42.sqrt$()
-"foo bar".find$("bar")
+42.sqrt()
+"foo bar".find("bar")
 ```  
+\
+Explicit pseudo-method syntax:
+```
+expr<-func(arg1, arg2, ...)
+```
+This syntax skips all type deductions of `expr` and calls `func` as pseudo-method of `expr` immediately.
+
+### Invocation operator
+
+General definition of invocation is as follows:
+```
+expr$(expr1, expr2, ...)
+
+/* or */
+
+expr(expr1, expr2, ...)
+```
+
+The LHS expression `expr` can be:
+* An identifier expression: `foo(a, b, c)`
+* A reference: `(f = func @(x) {x + 1!})(123)`
+* A subscript operator: `list[expr]()`
+* Another invocation expression: `load("./test.mt0")()`
+* An inline **Unit** or a **Function** definition:
+  ```
+  {(a + b) << a!}({a = 5; b = 10})
+  func @(n) {-n!}(0.5)
+  ```
+
+### Unevaluated expressions
+
+Can be created by using the following syntax:  
+
+```
+foo = noeval: expr
+```
+In this case `expr` won't be evaluated until the evaluation of `foo`. When `foo` gets evaluated or executed, a new temporary value containing `expr`'s evaluation result is created and used in place of `foo` while `foo`'s contents remain unevaluated.  
+
+Example:  
+```
+x = noeval: y * 2
+y = 2
+
+/* Equivalent to x = 2 + 2 * 2 */
+<% "Result: " :: (x += y)
+```
+
+### Container types
+### Generic container operations
+
+* Remove element: `container[~expr]`, where `expr` is element's index for **Lists** / the element itself for **Sets** / key for **Maps**.
+
+* Get size: `size(container)`  or `container.size()`
+
+* Clear: `container.clear()` or `container[~]` -- works for **Strings** as well.
+
+* Test emptiness: `container.is_empty()` -- works for **Strings** as well.
+
+* Iterate over a container functionally (allows element modification):
+
+  ```
+  container.for_each(funcexpr)
+  ```
+
+  Iterate using bracket-foreach syntax:
+  ```
+  container[do: funcexpr]
+  ```
+
+  Where `funcexpr` is:
+    * A 1-arg function for **Lists** and **Sets**.
+    * A 2-arg function for **Maps** (where 1st argument holds a copy of the current key and 2nd holds a **reference** to the current **Value**).  
 
 ### Lists
 
@@ -415,13 +507,7 @@ Definition:
 
 * Access an element: `list[expr]`  
 
-* Remove element: `list[~expr]`  
-
-* Get size: `size$(list)`  or `list.size$()`
-
-* Clear: `list.clear$()`
-
-* Join as String: `list.join$()`
+* Join as String: `list.join()`
 
 \
 Iterate over a list:  
@@ -432,13 +518,27 @@ do $(elem, list) -> {
 }
 ```
 \
-Iterate functionally:
-
+Map into another list:
 ```
-list.for_each(action)
+list.map(funcexpr)
 ```
 
-Where `action` is a 1-arg function.
+Where `funcexpr` is a 1-arg function.
+
+### Sets
+
+Definition:  
+`set = defset $(expr, expr, expr, ...)`  
+or  
+`set = list.convert(type set)`  
+
+* Insert a new element: `set[->expr]`
+* Test element's existence: `set[expr]`
+
+Map into another set:
+```
+set.map(funcexpr)
+```
 
 ### Maps
 
@@ -448,16 +548,10 @@ Definition:
 Keys in map definition can be specified either with or without quotes: unquoted keys won't be evaluated as identifiers. If you want to use spaces / special characters in a key, you must declare it as a string literal.  
 
 * Access existing / Add new element: `map["key"]`  
-  When using `[]` operator, expressions inside it are evaluated and converted to string, so string literals must be used to access string keys, even if defined without quotes.  
+  When using `[]` operator, expressions inside it are evaluated, so string literals must be used to access string keys, even if defined without quotes.  
 
-* Remove element: `map[~"key"]`  
-
-* Get size: `size$(map)` or map.size$()
-
-* Get key / value list: `map.list_of$(keys)` / `map.list_of$(values)`.  
+* Get key / value list: `map.list_of(keys)` / `map.list_of(values)`.  
   Here `keys` and `values` are reserved words, not identifiers.  
-  
-* Clear: `map.clear$()`  
 
 \
 Iterate over a map:  
@@ -468,20 +562,12 @@ do $(key, map.list_of$(keys)) -> {
 	...
 }
 ```  
-\
-Iterate functionally:
-
-```
-map.for_each(action)
-```
-
-Where `action` is a 2-arg function (where 1st argument holds current key and 2nd holds current **Value**).  
 
 ### Custom Types (Classes)
 
 Definition:  
 ```
-class: ClassName = @(
+class: ClassName @(
 	private => $(field1, field2, field3),
 	
 	construct => func @(arg1, arg2, arg3) {
@@ -494,7 +580,7 @@ class: ClassName = @(
 	},
 	
 	static_method => func @(x) {
-		%%("Static method arg: " :: x :: newl)
+		%% "Static method arg: " :: x :: newl
 	}
 	...
 )
@@ -502,27 +588,29 @@ class: ClassName = @(
 \
 **Constructor** call syntax:  
 ```
-obj = ClassName.new$(arg1, arg2, arg3)
+obj = ClassName.new(arg1, arg2, arg3)
 ```  
 \
 **Methods** or **fields** of an object can be accessed by using "dot operator" ( . ):  
 ```
 foo = obj.field
-obj.some_method$(arg1, arg2, ...)
+obj.some_method(arg1, arg2, ...)
 ```  
 \
 **Static Methods** can be called using the following syntax:  
 ```
-x = ClassName@static_method$(foo)
+x = ClassName@static_method(foo)
 ```  
 \
-**Class id** of an object can be checked by calling `class_id$()` method as a static method or as a method of an object itself:  
+**Class id** of an object can be checked by calling `class_id()` method as a static method or as a method of an object itself:  
 
 ```
-obj = Class.new$(a, b, c)
-obj.class_id$() == Class@class_id$()
-/*              ^^ Evaluates to true */
+obj = Class.new(a, b, c)
+obj.class_id() == Class@class_id()
+/*             ^^ Evaluates to true */
 ```
+\
+Objects can be **copied** using `objcopy: obj` operator.
 
 ---
 
@@ -535,8 +623,8 @@ obj.class_id$() == Class@class_id$()
 `%> idfr`
 
 **String input** function:  
-`read_line$()` -- read string from stdin and return it.  
-Usage: `foo = read_line$()`
+`read_line()` -- read string from stdin and return it.  
+Usage: `foo = read_line()`
 
 **Output** operators:  
 `<% expr`, `%% expr`
@@ -546,52 +634,51 @@ Usage: `foo = read_line$()`
 
 ### Operators
 
-* `delete(idfr)` or `delete: idfr` -- delete idfr & the value associated with it  
+* `delete: idfr` -- delete idfr & the value associated with it  
 
-* `typeid(expr)` or `typeid: expr` -- get **typeid** of an evaluated expr.  
-Can be compared to one of type literals:  
-`type int`, `type double`, `type boolean`, `type string`, `type unit`, `type list`, `type func`, `type map`, `type char`, `type object`, `type nil`.  
+* `typeid: expr` -- get **typeid** of an evaluated expr.  
+Can be compared to one of [typeid literals](#data-types).
 
   Example:  
 
   ```
-  %%(typeid: "foo" == type string) /* Prints "true" */
+  %% (typeid: "foo") == type string /* Prints "true" */
   ```
 
 ### Generic Functions
 
-* `<Map | List | String>.size$()` -- get size of **string** / **list** / **map**  
-
-* `<Map | List>.clear$()`
-
-* `<Map | List>.for_each$(func)` -- Passes elements / key & value pairs to `action$()` one by one.  
-`action$()` must be a 1-arg Function for **Lists** and 2-arg for **Maps**.
-
-* `convert$(expr, typeid)` -- get a copy of evaluated expr converted to specified type, example:  
+* `expr.convert(typeid)` -- returns a copy of evaluated expr converted to specified type, example:  
 
   ```
-  bool = "true".convert$(type boolean)
-  str = 1337.convert$(type string)
-  dbl = "-1.234".convert$(type double)
+  bool = "true".convert(type boolean)
+  str = 1337.convert(type string)
+  dbl = "-1.234".convert(type double)
   ```  
   
+### Variadic function arguments
+
+* `get_args()` -- can be called from inside a function's body to get a list of all arguments passed to it.
+
+### Command line arguments
+* `get_launch_args()` -- Get command line args passed to the currently running Methan0l program.
+
 ### Range
 
 Generate a **List** with Integer **Values** in range **[0; n - 1]**:
 
 ```
-range$(n)
+range(n)
 ```
 \
 Range **[start, n - 1]**:
 ```
-range$(start, n)
+range(start, n)
 ```
 \
 Set **{start, start + step, ..., n - 1}**:
 
 ```
-range$(start, n, step)
+range(start, n, step)
 ```  
 
 ### Reference operator
@@ -611,14 +698,15 @@ ref = **foo
 
 ### System
 
-* `get_os_name$()`
+* `exec(str)` -- execute `str` as a system shell command. Returns a list of `$(stdout_str, return_value)`
+* `get_os_name()`
 
 **Get Methan0l version:**  
-* `get_version_code$()`
-* `get_minor_version$()`
-* `get_release_version$()`
-* `get_major_version$()`
-* `get_version$()` -- returns version string
+* `get_version_code()`
+* `get_minor_version()`
+* `get_release_version()`
+* `get_major_version()`
+* `get_version()` -- returns version string
 
 
 # LibUnit
@@ -626,76 +714,82 @@ ref = **foo
 
 ### Persistence
 
-* `unit.make_box$()` -- get a persistent copy of Unit (preserves Unit's data table after the execution)  
+* `unit.make_box()` -- get a persistent copy of Unit (preserves Unit's data table after the execution)  
 
 ### Load modules
 
-* `load$(path_str_expr)` -- load a Methan0l source file as a Unit.  
+* `load(path_str_expr)` -- load a Methan0l source file as a Unit.  
 
-Loaded Unit can then be immediately executed even without assigning it to an idfr: `load$(path)$()`  
+Loaded Unit can then be immediately executed even without assigning it to an idfr: `load(path)()`  
 
-It can also be imported immediately: `load$(path).import$()`
+It can also be imported immediately: `load(path).import()`
+
+### Check if current Unit is the program's entry point
+
+* `is_main_unit()` -- true if and only if unit currently being executed is at the bottom of the execution stack
 
 ### Execution control
 
-* `exit$()` -- stop program execution  
+* `exit()` -- stop program execution.  
 
-* `die$(msg)` -- throw an exception with message `msg`  
+* `die(msg)` -- throw an exception with message `msg`.
 
-* `err$(msg)` -- print `msg` to stderr
+* `err(msg)` -- print `msg` to stderr.
 
-* `pause$(msecs)` -- pauses execution for at least `msecs` milliseconds
+* `pause(msecs)` -- pauses execution for at least `msecs` milliseconds.
 
-* `unit.local$(action)` -- execute `action` inside `unit`'s scope.  
+* `selfinvoke(...)` -- can be used from inside a function's body to recursively call it.
+
+* `unit.local(action)` -- execute `action` inside `unit`'s scope.  
 If `unit` is **non-persistent**, it's executed first and `action` is executed after it. `unit`'s data table is then cleared as if after a regular execution.
 
 ### Benchmark
 
-* `measure_time$(expr)` -- returns time spent on evaluation of `expr` in milliseconds, discarding the result, if any.
+* `measure_time(expr)` -- returns time spent on evaluation of `expr` in milliseconds, discarding the result, if any.
 
 ### Reflection
 
-#### Get identifier's value by name
+#### Get a reference to identifier's value by name
 
-* `unit.identifier$("idfr_name")` -- performs lookup in `unit`'s scope
+* `unit.value("idfr_name")` -- performs lookup in `unit`'s scope.
 
-* `identifier$("idfr_name")` -- global scope lookup
+* `value("idfr_name")` -- global scope lookup.
 
 # LibMath
 ## Common math functions
 
 ### Trigonometry
 
-* `rad$(deg)` -- degrees to radians
-* `deg$(rad)` -- radians to degrees
-* `sin$(rad)`
-* `cos$(rad)`
-* `tan$(rad)`
-* `acos$(x)`
-* `asin$(x)`
-* `atan$(x)`
-* `atan2$(x, y)`
+* `rad(deg)` -- degrees to radians
+* `deg(rad)` -- radians to degrees
+* `sin(rad)`
+* `cos(rad)`
+* `tan(rad)`
+* `acos(x)`
+* `asin(x)`
+* `atan(x)`
+* `atan2(x, y)`
 
 ### Power functions
 
-* `pow$(x, n)`
+* `pow(x, n)`
 * `sqrt(x)`
 
 ### Exponential and logarithmic functions
 
-* `exp$(x)`
-* `log$(x)`
-* `log10$(x)`
-* `logn$(base, x)`
+* `exp(x)`
+* `log(x)`
+* `log10(x)`
+* `logn(base, x)`
 
 ### Rounding
 
-* `ceil$(x)`
-* `floor$(x)`
+* `ceil(x)`
+* `floor(x)`
 
 ### Absolute value
 
-* `abs$(x)`
+* `abs(x)`
 
 
 # LibString
@@ -703,24 +797,24 @@ If `unit` is **non-persistent**, it's executed first and `action` is executed af
 
 ### Functions that don't modify String contents
 
-* `str.substr$(start, [length])`  -- returns a substring of the specified string, starting from the `start`'th character. If length is not specified, the remainder is used.
+* `str.substr(start, [length])`  -- returns a substring of the specified string, starting from the `start`'th character. If length is not specified, the remainder is used.
 
-* `str.find$(substr, [start_pos])` -- returns index of `substr` inside the specified string. If not found, `-1` is returned instead.
+* `str.find(substr, [start_pos])` -- returns index of `substr` inside the specified string. If not found, `-1` is returned instead.
 
-* `str.contains$(substr)` -- returns `true` if specified string contains `substr` at least once.
+* `str.contains(substr)` -- returns `true` if specified string contains `substr` at least once.
 
-* `str.split$(delim_expr)` -- returns a **List** of tokens.
+* `str.split(delim_expr)` -- returns a **List** of tokens.
 
-* `int_val.to_base$(base)` -- returns a **String** representation of the provided **Integer** **Value** converted to base `base`.
+* `int_val.to_base(base)` -- returns a **String** representation of the provided **Integer** **Value** converted to base `base`.
 
-* `str.repeat$(times)`
+* `str.repeat(times)`
 
 ### Functions that modify String contents
-* `str.erase$(start, [length])` -- erases a substring from the specified string, starting from the `start`'th character. If length is not specified, the remainder is used.
+* `str.erase(start, [length])` -- erases a substring from the specified string, starting from the `start`'th character. If length is not specified, the remainder is used.
 
-* `str.replace$(from_str, to_str, [limit])` -- replace `limit` occurrences of `from_str` with `to_str`. If limit is not specified, all occurrences will be replaced.
+* `str.replace(from_str, to_str, [limit])` -- replace `limit` occurrences of `from_str` with `to_str`. If limit is not specified, all occurrences will be replaced.
 
-* `str.insert$(pos, substr)` -- insert `substr` after the `pos`'th character of the provided string.
+* `str.insert(pos, substr)` -- insert `substr` after the `pos`'th character of the provided string.
 
 ---
 
@@ -732,59 +826,61 @@ If `unit` is **non-persistent**, it's executed first and `action` is executed af
 ### Constructor:
 
 ```
-file = File.new$(path_str)
+file = File.new(path_str)
 ```  
 
 ### Methods:
 
 #### Read / Write operations
 
-* `file.open$()` -- open file for reading / writing
+* `file.open()` -- open file for reading / writing
 
-* `file.close$()` -- close file
+* `file.close()` -- close file
 
-* `file.read_line$()` -- read one line from file as **String**.
+* `file.read_line()` -- read one line from file as **String**.
 Sets `file.eof` field to **true** if the end of file has been reached.
 
-* `file.write_line$(expr)` -- evaluate expr, convert it to string and write to file
+* `file.write_line(expr)` -- evaluate expr, convert it to string and write to file
 
-* `file.read_contents$()` -- returns full contents of the managed file as a **String Value**.  
-Doesn't require the `file` to be `open$()`'d.
+* `file.read_contents()` -- returns full contents of the managed file as a **String Value**.  
+Doesn't require the `file` to be `open()`'d.
 
-* `file.write_contents$(str)` -- writes the whole string `str` to `file`, deleting previous contents, if any.  
-Doesn't require the `file` to be `open$()`'d.
+* `file.write_contents(str)` -- writes the whole string `str` to `file`, deleting previous contents, if any.  
+Doesn't require the `file` to be `open()`'d.
 
 #### Miscellaneous
 
-* `file.set$(path)` -- sets the path of the file managed by this object.
+* `file.set(path)` -- sets the path of the file managed by this object.
 
-* `file.mkdirs$()` -- creates all non-existing directories in the managed path **String**.
+* `file.mkdirs()` -- creates all non-existing directories in the managed path **String**.
 
-* `file.cd$()` -- changes current working directory to the managed path.
+* `file.cd()` -- changes current working directory to the managed path.
 
-* `file.equivalent$(path)` -- returns `true` if managed file is equivalent to the specified file.
+* `file.equivalent(path)` -- returns `true` if managed file is equivalent to the specified file.
 
-* `file.copy_to$(path)` -- copies managed file to the specified directory.
+* `file.copy_to(path)` -- copies managed file to the specified directory.
 
-* `file.extension$()` -- returns the file's extension as **String**
+* `file.extension()` -- returns the file's extension as **String**
 
-* `file.size$()` -- returns file size in bytes as **Integer**
+* `file.size()` -- returns file size in bytes as **Integer**
 
-* `file.absolute_path$()` -- returns absolute path to the managed file as **String**
+* `file.absolute_path()` -- returns absolute path to the managed file as **String**
 
-* `file.is_dir$()` -- returns `true` if this file is a directory
+* `file.filename()` -- returns filename of the managed file as **String**
 
-* `file.exists$()` -- returns `true` if this file exists
+* `file.is_dir()` -- returns `true` if this file is a directory
 
-* `file.for_each$(action)` -- iterates recursively through all files in directory `file`, calling `action$(file_name)` for each one of them.
+* `file.exists()` -- returns `true` if this file exists
 
-* `file.rename$(new_name)`
+* `file.for_each(action)` -- iterates recursively through all files in directory `file`, calling `action(file_name)` for each one of them.
 
-* `file.remove$()`
+* `file.rename(new_name)`
+
+* `file.remove()`
 
 #### Static methods
 
-* `File@cwd$()` -- returns path to current working directory.
+* `File@cwd()` -- returns path to current working directory.
 
 #### Accessible fields
 
@@ -796,8 +892,8 @@ Doesn't require the `file` to be `open$()`'d.
 ### Constructors:
 
 ```
-rnd = Random.new$()
-rnd = Random.new$(seed)
+rnd = Random.new()
+rnd = Random.new(seed)
 ```  
 
 If `seed` is not specified, a random one will be used (provided by `std::random_device`).
@@ -806,28 +902,28 @@ If `seed` is not specified, a random one will be used (provided by `std::random_
 
 #### RNG Seeding
 
-* `rnd.get_seed$()` -- returns **Integer Value** of seed used by this rng.
+* `rnd.get_seed()` -- returns **Integer Value** of seed used by this rng.
 
-* `rnd.reseed$(new_seed)` -- re-seeds the rng with specified seed,
+* `rnd.reseed(new_seed)` -- re-seeds the rng with specified seed,
 
 #### Random Integer
 
-* `rnd.next_int$()` -- returns next pseudo-random **Integer Value** in 64-bit range.
+* `rnd.next_int()` -- returns next pseudo-random **Integer Value** in 64-bit range.
 
-* `rnd.next_int$(n)` -- returns next pseudo-random **Integer Value** in range **[0; n - 1]**.
+* `rnd.next_int(n)` -- returns next pseudo-random **Integer Value** in range **[0; n - 1]**.
 
-* `rnd.next_int$(a, b)` -- returns next pseudo-random **Integer Value** in range **[a; b]**.
+* `rnd.next_int(a, b)` -- returns next pseudo-random **Integer Value** in range **[a; b]**.
 
 #### Random Double
 
-* `rnd.next_double$()` -- returns next pseudo-random **Double Value** in range **[0; 1]**.
+* `rnd.next_double()` -- returns next pseudo-random **Double Value** in range **[0; 1]**.
 
-* `rnd.next_double$(n)` -- returns next pseudo-random **Double Value** in range **[0; n - 1]**.
+* `rnd.next_double(n)` -- returns next pseudo-random **Double Value** in range **[0; n - 1]**.
 
-* `rnd.next_double$(a, b)` -- returns next pseudo-random **Double Value** in range **[a; b - 1]**.
+* `rnd.next_double(a, b)` -- returns next pseudo-random **Double Value** in range **[a; b - 1]**.
 
 ### Random Boolean
 
-* `rnd.next_boolean$()`	-- returns `true` with  **~50%** probability.
+* `rnd.next_boolean()`	-- returns `true` with  **~50%** probability.
 
-* `rnd.next_boolean$(probability)`	-- returns `true` with  probability `probability` in range **[0; 1]**.
+* `rnd.next_boolean(probability)`	-- returns `true` with  probability `probability` in range **[0; 1]**.
