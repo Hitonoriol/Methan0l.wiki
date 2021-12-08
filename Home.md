@@ -1,4 +1,4 @@
-# Methan0l Documentation [v0.2 | Revision 10]
+# Methan0l Documentation [v0.2 | Revision 11]
 ## Contents
 
 ### Basic Syntax
@@ -631,6 +631,16 @@ Usage: `foo = read_line()`
 
 # LibData
 ## Data structure operators & functions
+
+### Define a value of type
+
+```
+var = defval: typeid
+```
+
+Operator `defval` creates a new default-initialized Value of type `typeid`, where `typeid` is one of the [typeid literals](#data-types).  
+
+This can then be used in combination with type-keeping assignment `:=` and type assert `*[expr1] typesafe: expr2` to ensure that initial type of `var` remains unchanged.
 
 ### Operators
 
