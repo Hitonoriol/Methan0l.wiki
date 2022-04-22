@@ -48,6 +48,7 @@ Every parentless expression is **executed** by the interpreter while expressions
   * Typeid literal: `Boolean`
 * **String**
   * Typeid literal: `String`
+  * Escape sequences are supported inside string literals.
 * **Char**  
   * Typeid literal: `Character`
   * Literal format: `'c'`, escape sequences are allowed too: `'\n'`, ...
@@ -102,6 +103,14 @@ x = "global value"
 	x = "local value"
 	foo(#x) /* Access x from the outer scope */
 }
+```
+
+\
+Variables from outer scopes can also be imported into the current one (by reference) via the `global` operator:
+```
+global: var1, var2, ...
+foo(var1)
+...
 ```
 
 ## Reserved Identifiers
@@ -201,8 +210,28 @@ If at least one operand of the expr is **Float**, the result is also **Float** (
 
 ### String operators
 
-`::` -- concatenation operator, converts operands to string and creates a new String **Value** with the result of concatenation.  
+* `::` -- concatenation operator, converts operands to string and creates a new String **Value** with the result of concatenation.  
 Example: `result = "One " :: 2 :: " " :: 3.0`.  
+
+* `$$` (prefix) -- string conversion operator. Example:
+  ```
+  x = 123
+  <% ($$x).substr(1)
+  /* Outputs "23" */
+  ```
+
+### Formatted strings
+
+Syntax:  
+
+```
+$"Foo {} bar {} baz {2}!" arg1, arg2, ...
+```
+
+Formatter syntax:  
+
+* `{}`  is replaced by the next argument in list
+* `{n}`, (`n` is an Int) is replaced by the `n`-th argument. Numbering starts with 1.
 
 ### Comparison operators
 
@@ -260,6 +289,12 @@ baz = **f(**foo)
  * so any subsequent changes to `baz` will modify
  * the value of `foo` */
 ```
+
+### Reference-related operators
+
+* `unwrap: idfr` -- unwraps a named reference, e.g. `x = **y; unwrap: x` -- `x` becomes a copy of `y` instead of the reference to its value. Returns a reference to the unwrapped identifier.
+* `is_reference: expr` -- returns true if `expr` evaluates to a Reference
+* `expr!!` -- returns a copy of the value behind the reference `expr`
 
 ### Conditional (Ternary) Operator
 
@@ -334,6 +369,18 @@ You can interrupt a loop via the break expression:
 
 ```
 return: break
+```
+
+## Try-catch statement
+
+During a program's execution exceptions may be thrown either by the interpreter itself or native modules or by using the `die(expr)` function, where `expr` can be of any type and can be caught by the try-catch expression:
+
+```
+try {
+	...
+} catch: name {
+	...
+}
 ```
 
 ## Units
@@ -556,6 +603,17 @@ y = 2
     * A 1-arg function for **Lists** and **Sets**.
     * A 2-arg function for **Maps** (where 1st argument holds a copy of the current key and 2nd holds a **reference** to the current **Value**).  
 
+* `a.add_all(b)` -- add all elements from `b` to `a`
+* `a.remove_all(b)` -- remove all elements of `a` that are present in `b`
+* `a.retain_all(b)` -- remove all elements of `a` that are not present in `b`
+* `list.fill(val, [n])` -- fill `list` with copies of `val`. It's filled to its full capacity or resized to `n` elements and then filled.
+* `ctr.sum()`
+* `ctr.product()`
+* `ctr.mean()`
+* `ctr.rms()`
+* `ctr.deviation()`
+* `ctr.join()`
+
 ### Lists
 
 Definition:  
@@ -582,6 +640,7 @@ list.map(funcexpr)
 ```
 
 Where `funcexpr` is a 1-arg function.
+This can be used for list filtering: if `funcexpr` doesn't return anything for a given input, no element will be appended to the resulting list.
 
 ### Sets
 
@@ -628,21 +687,33 @@ do $(key, map.list_of$(keys)) -> {
 }
 ```  
 
+## Modules
+
+* `load(path_str_expr)` -- load a Methan0l source file or a native module as a Box Unit.  
+
+It can be assigned to an identifier and its contents can be accessed via the `.` operator, as with regular Box Units:
+```
+sys = "modules/system".load()
+<% sys.exec("ls -a")
+```
+
+or imported into the current scope - either by using `load()` function or `using_module: path_to_module` operator.  
+
 ## Classes
 
 Definition:  
 ```
 class: ClassName @(
-	private => $(field1, field2, field3),
+	private => $(field1, field2, field3)
 	
 	construct => func @(arg1, arg2, arg3) {
 		...
-	},
+	}
 	
 	method_a => func @(arg1, arg2) {
 		this.field1 = arg1
 		this.field2 = arg2
-	},
+	}
 	
 	static_method => func @(x) {
 		%% "Static method arg: " :: x :: newl
@@ -666,6 +737,23 @@ obj.some_method(arg1, arg2, ...)
 ```
 x = ClassName@static_method(foo)
 ```  
+
+\
+Classes also support **operator overloading**:  
+
+```
+class: Foo @(
+	construct => func: x => 0, y => 0 {
+		this.x = x
+		this.y = y
+	}
+	
+	`+` => @: rhs -> new: Foo(this.x + rhs.x, this.y + rhs.y)
+	`*=` => @: () -> <% "Overloaded compound assignment"
+	...
+)
+```
+
 \
 **Class id** of an object can be checked by calling `class_id()` method as a static method or as a method of an object itself:  
 
@@ -698,6 +786,12 @@ Usage: `foo = read_line()`
 
 ## Data structure operators & functions `[LibData]`
 
+### Hash a value of any type  
+
+```
+hashcode: expr
+```
+(overloadable for classes)
 
 ### Define a value of type
 
@@ -767,11 +861,10 @@ range(start, n, step)
 ### System
 
 * `get_os_name()`
+* `get_runpath()`, `get_rundir()` -- get path to the currently running interpreter executable / its parent directory
 
-**Module `system`:**
-* `exec(str)` -- execute `str` as a system shell command. Returns a list of `$(stdout_str, return_value)`
+### Get Methan0l version:  
 
-**Get Methan0l version:**  
 * `get_version_code()`
 * `get_minor_version()`
 * `get_release_version()`
@@ -779,31 +872,23 @@ range(start, n, step)
 * `get_version()` -- returns version string
 
 
-## Functions & operators related to Units `[LibUnit]`
+## Unit-related functions & operators related `[LibUnit]`
+
+`sync_work_dir()` -- change working directory to the location of currently running script
 
 ### Persistence
 
-* `unit.make_box()` -- get a persistent copy of Unit (preserves Unit's data table after the execution)  
-
-### Load modules
-
-* `load(path_str_expr)` -- load a Methan0l source file or a native module as a Unit.  
-
-Loaded Unit can then be immediately executed even without assigning it to an idfr: `load(path)()`  
-
-It can also be imported immediately: `load(path).import()`
-
-* `using_module: path_to_module` -- load a native / .mt0 module and import it into the current scope.
+`unit.make_box()` -- get a persistent copy of Unit (preserves Unit's data table after the execution)  
 
 ### Check if current Unit is the program's entry point
 
-* `is_main_unit()` -- true if and only if unit currently being executed is at the bottom of the execution stack
+`is_main_unit()` -- true if and only if unit currently being executed is at the bottom of the execution stack
 
 ### Execution control
 
 * `exit()` -- stop program execution.  
 
-* `die(msg)` -- throw an exception with message `msg`.
+* `die(expr)` -- throw an exception `expr` that can be caught by a try-catch statement.
 
 * `err(msg)` -- print `msg` to stderr.
 
@@ -816,7 +901,7 @@ If `unit` is **non-persistent**, it's executed first and `action` is executed af
 
 ### Benchmark
 
-* `measure_time(expr)` -- returns time spent on evaluation of `expr` in milliseconds, discarding the result, if any.
+`measure_time(expr)` -- returns time spent on evaluation of `expr` in milliseconds, discarding the result, if any.
 
 ### Reflection
 
@@ -856,6 +941,7 @@ If `unit` is **non-persistent**, it's executed first and `action` is executed af
 
 * `ceil(x)`
 * `floor(x)`
+* `round(dbl, n)` - round `dbl` to `n` decimal places
 
 ### Absolute value
 
@@ -898,6 +984,16 @@ If `unit` is **non-persistent**, it's executed first and `action` is executed af
 ```
 file = File.new(path_str)
 ```  
+
+### Path prefixes
+
+Special prefixes can be used at the beginning of the path string when constructing a File instance / calling File methods statically:
+* `$:` - expands into interpreter run directory
+* `#:` - expands into script run directory
+
+When used, these prefixes are expanded and prepended to the rest of the path string.  
+
+Example: `"$:/modules/ncurses"` becomes: `"/path/to/binary/modules/ncurses"`
 
 ### Methods:
 
@@ -1000,3 +1096,25 @@ If `seed` is not specified, a random one will be used (provided by `std::random_
 * `rnd.next_boolean()`	-- returns `true` with  **~50%** probability.
 
 * `rnd.next_boolean(probability)`	-- returns `true` with  probability `probability` in range **[0; 1]**.
+
+---
+
+<br>
+
+## Inbuilt modules
+
+## System
+
+```
+using_module: "modules/system"
+```
+
+* `exec(str)` -- execute `str` as a system shell command. Returns a list of `$(stdout_str, return_value)`
+
+## Ncurses
+
+```
+using_module: "modules/ncurses"
+```
+
+Partial libncurses bindings.
