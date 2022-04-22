@@ -1,4 +1,4 @@
-# Methan0l Documentation [v0.2 | Revision 11]
+# Methan0l Documentation<br>`[v0.2.1 | Revision 12]`
 ## Contents
 
 ### Basic Syntax
@@ -45,11 +45,14 @@
 
 Every Methan0l program is a **Unit** - a block of expressions that can return a **Value**.  
 
-Expressions can be either delimited by a semicolon or a newline (though semicolons are required to write multiple expressions on one line):  
+Expressions can be either separated by a semicolon / newline or just a space (semicolons are not required to write multiple expressions on one line):  
 
 ```
 foo = 999; bar = 0.0725
-calc = foo * bar + (foo % 3) / bar
+
+/* Valid too */
+calc = foo * bar bar += 123
+
 %% calc
 ...
 ```
@@ -66,53 +69,53 @@ Every parentless expression is **executed** by the interpreter while expressions
 **Primitives**:
 
 * **Nil**
-  * Typeid literal: `type nil`
-  * Literals that evaluate to **Nil**: `nil`, `void`
+  * Typeid literal: `Nil`
+  * Literals that evaluate to **nil**: `nil`, `void`
 * **Integer**
-  * Typeid literal: `type int`
+  * Typeid literal: `Int`
   * Supports hex (`0x123`) and binary (`0b0110101`) literal formats
-* **Double**
-  * Typeid literal: `type double`
+* **Float**
+  * Typeid literal: `Float`
 * **Boolean**
-  * Typeid literal: `type boolean`
+  * Typeid literal: `Boolean`
 * **String**
-  * Typeid literal: `type string`
+  * Typeid literal: `String`
 * **Char**  
-  * Typeid literal: `type char`
+  * Typeid literal: `Character`
   * Literal format: `'c'`, escape sequences are allowed too: `'\n'`, ...
 * **Reference**
-  * Typeid literal: `type reference`
+  * Typeid literal: `Reference`
 
 **Data Structures**:
 
 * **List**
-  * Typeid literal: `type list`
+  * Typeid literal: `List`
 * **Set**
-  * Typeid literal: `type set`
+  * Typeid literal: `Set`
 * **Map**
-  * Typeid literal: `type map`
+  * Typeid literal: `Map`
 
 **Callables**:
 
 * **Unit**
-  * Typeid literal: `type unit`
+  * Typeid literal: `Unit`
 * **Function**
-  * Typeid literal: `type func`
+  * Typeid literal: `Function`
 
 **Custom types**:
 
 * **Object**
-  * Type literal: `type object`
+  * Type literal: `Object`
 
 **Unevaluated expressions**:
 * **Expression**
-  * Typeid literal: `type expr`
+  * Typeid literal: `Expression`
   * Returned by `noeval: expr` operator
 
 ## Syntax
 
 Aliases used in this section:  
-`expr` -- any expression, for example `a && ((foo * 1.123) >= bar)`.  
+`expr` -- any expression.
 `idfr` -- identifier, alphanumeric name (underscores can be a part of idfr too) associated with a **Value**.  
 
 ### Comments
@@ -120,11 +123,9 @@ Aliases used in this section:
 There's only one type of comments supported:  
 `/* Comment text */`.  
 
-Once Lexer meets the `/*` token, everything  inside this block is ignored until the `*/` token is met.  
-
 ### Scopes
 
-By default, **Units** can only access idfrs in their local scope (or up to the first **Regular Unit** for **Weak Units**).  
+By default, **Units** can only access idfrs in their local scope (or up to the first **Regular Unit** in case of **Weak Units**).  
 To access an idfr from the global scope, use **#** prefix before it:  
 `foo = #global_idfr`  
 
@@ -132,44 +133,81 @@ To access an idfr from the global scope, use **#** prefix before it:
 
 Operator exprs can be grouped using `(` `)`.  
 
+#### Precedence
+
+The higher the precedence level is, the tighter the operators are bound to their operands.
+
+| Operators      | Precedence |
+| ----------- | ----------- |
+| `noeval`| 1 |
+| `<%`, `%%`, `%>`| 2 |
+| `+=`, `-=`, `*=`, `/=`, ...| 3|
+| `=`, `->`, `:=`| 4|
+| `::`| 5|
+| `e1 ? e2 : e3`| 6|
+| `||`| 7|
+| `&&`| 8|
+| `|`| 9|
+| `^`| 10|
+| `&`| 11|
+| `==`, `!=`| 12|
+| `>`, `<`, `<=`, `>=`| 13|
+| `>>`, `<<`| 14|
+| `+`, `-`| 15|
+| `*`, `/`, `%`| 16|
+| `-`, `!`, `~` (prefix)| 17|
+| `++`, `--` (prefix)| 18|
+| Postfix| 19|
+| `.`, `@`| 20|
+| `[]`| 21|
+| `()`| 22|
+| `++`, `--` (postfix)| 23|
+
 #### Assignment
 
 **Copy assignment**  
 Any expression's evaluated result can be assigned to an identifier:     
-`idfr = expr`  
+`dest_expr = expr`  
 This effectively creates a **full copy** of the `expr`'s Value. This means that for heap-stored types a new object containing the copy of the `expr`'s Value is created.  
+Copy assignment is evaluated **right-to-left**.  
 
 **Move assignment**  
-`src_idfr -> dest_idfr`  
-Creates a temporary **partial copy** of `src_idfr`, removes it from the data table and assigns the **partial copy** to `dest_idfr`.  
+`expr -> dest_expr`  
+Creates a temporary **partial copy** of `expr`, removes it from the data table (if `expr` is an idfr) and assigns the **partial copy** to `dest_idfr`.  
+Move assignment is evaluated **left-to-right**.  
 
 **Type-keeping assignment**  
-`idfr := expr`  
-Evaluates `expr` and converts it to the `idfr`'s type before assigning to it.
+`dest_expr := expr`  
+Evaluates `expr` and converts it to the `dest_expr`'s type before assigning to it.  
+Type-keeping assignment is evaluated **right-to-left**.  
 
 #### Input / Output
 
-**Input** operator: `%> idfr` -- get a value from stdin, deduce its type and assign it to the specified identifier in the nearest local scope.  
+**Input** operator: `%> idfr` -- get a value from stdin, deduce its type and assign it to the specified identifier.  
 
 **Input** can also be read as a String using `read_line()` function.
 
 **Output** operators:
-* `%% expr` -- convert `expr`'s Value to string and print it out to the stdout.
+* `%% expr` -- convert `expr`'s Value to string and print it out to stdout.
 * `<% expr`  -- print with trailing newline.
 
 #### Arithmetic
 
-If at least one operand of the expr is Double, the result is also Double (except for the case of `%` -- if applied on a Double value, it's first converted to Integer, then the `%` is applied, then the result is converted to Double). Otherwise Integer arithmetic is performed.  
+If at least one operand of the expr is **Float**, the result is also **Float** (except for the case of bitwise operators and `%` -- only **Integer**s are supported, no implicit conversion is performed). Otherwise **Integer** arithmetic is performed.  
 
-Binary:  
-`+`, `-`, `*`, `/`, `%`, `^`, `+=`, `-=`, `*=`, `/=`  
+**Binary:**  
+`+`, `-`, `*`, `/`, `%`  
+`+=`, `-=`, `*=`, `/=`, `%=`  
+`&`, `|`, `^`, `>>`, `<<`  
+`&=`, `|=`, `^=`, `>>=`, `<<=`  
 \
-Unary:  
-`++`, `--`, `-`  
+**Unary:**  
+`++`, `--` (both prefix and postfix)  
+`-`, `~` (prefix)  
 
 #### String
 
-`::` -- inline concatenation operator, converts operands to string and creates a new String **Value** with the result of concatenation.  
+`::` -- concatenation operator, converts operands to string and creates a new String **Value** with the result of concatenation.  
 Example: `result = "One " :: 2 :: " " :: 3.0`.  
 
 #### Comparison
@@ -185,14 +223,6 @@ Binary:
 \
 Unary:  
 `!`  
-  
-#### Bitwise
-
-Binary:  
-`&`, `|`, `^`, `>>`, `<<`  
-\
-Unary:  
-`~`  
 
 ### Conditional (Ternary) Operator
 
@@ -206,28 +236,28 @@ If-else operator in **Methan0l** uses the same syntax as ternary operator, but w
 
 ```
 /* if-else */
-if (condition) ? -> {
+if (condition) ? {
 	expr1
 	...
-} else: -> {
+} else: {
 	else_expr1
 	...
 }
 
 /* if only */
-if (condition) ? -> {
+if (condition) ? {
 	expr1
 	...
 }
 
 /* if-elseif-...-else */
-if (condition1) ? -> {
+if (condition1) ? {
 	expr1
 	...
-} else: if (condition2) ? -> {
+} else: if (condition2) ? {
 	elseif_expr1
 	...
-} else: -> {
+} else: {
 	else_expr1
 	...
 }
@@ -239,7 +269,7 @@ if (condition1) ? -> {
 #### For loop
 
 ```
-do $(i = 0, i < 10, ++i) -> {
+for (i = 0, i < 10, ++i) {
 	...
 }
 ```
@@ -247,7 +277,7 @@ do $(i = 0, i < 10, ++i) -> {
 #### While loop
 
 ```
-do $(#i < 10) -> {
+while (#i < 10) {
 	...
 	i++
 }
@@ -256,12 +286,12 @@ do $(#i < 10) -> {
 #### Foreach loop
 
 ```
-do $(as_elem, list) -> {
+for (as_elem, list) {
 	...
 }
 ```  
 
-### Return Operator
+### Return operator
 
 Return operators stop the execution of a **Unit** and returns the result of the provided expr evaluation.  
 
@@ -269,12 +299,19 @@ Return operators stop the execution of a **Unit** and returns the result of the 
 * `return: expr` -- return by **partial copy** (copies only the pointer for heap-stored types, "full" copy can then be made via the `=` operator).
 
 **Postfix:**
-* `expr!` -- return by **partial copy**. Can be used for short lambda expressions.  
-* `expr!!` -- return by reference  
+* `expr!` -- return by **partial copy**.  
+
+### Break expression
+
+You can interrupt a loop via the break expression:  
+
+```
+return: break
+```
 
 ### Reserved Identifiers
 
-* `nil` and `void` -- evaluate to empty **Value**  
+* `nil` and `void` -- evaluate to an empty **Value**  
 * `newl` -- evaluates to the newline character  
 * `true` and `false` -- evaluate to Boolean **Value**  
 
@@ -293,9 +330,8 @@ unit = {
 Exprs between `{` and `}` will be added to the **Unit**'s expr list. If assigned to an idfr, it then can be called either as a **pure expr** (returned value will be discarded in this case):  
 
 ```
-...
 
-unit	/* <-- calls the unit defined above*/
+unit	/* <-- calls the unit defined above */
 
 ```
 
@@ -314,17 +350,19 @@ result = unit() /* <-- unit's return will be captured, if exists */
 
 ```
 ratio = {
-	if (b == 0) ? -> {"inf"!}
+	if (b == 0) ? {"inf"!}
 	return: (a / b) * 100.0
 }
 
-"a is " :: ratio({a = 9.125; b = 13}) :: "% of b" :: newl
+%% "a is " :: ratio({a = 9.125; b = 13}) :: "% of b" :: newl
 ```
 
 ### Weak Units
 
 Return from a **Weak Unit** also causes all subsequent **Weak Units** stop their execution & carry the returned value up to the first **Regular Unit**. Typical use case for this is loop / conditional operator body.  
-**Weak Units** can also access idfrs from the scopes above the current one up to the first **Regular Unit** without using the **#** prefix (for convenience in loops & conditional oprs).  
+**Weak Units** can also access idfrs from the scopes above the current one up to the first **Regular Unit** without using the **#** prefix.  
+Loop & if-else expression bodies are **Weak Units**.
+
 Definition:  
 
 ```
@@ -337,7 +375,7 @@ Definition:
 
 ### Box Units
 
-**Box Unit** preserves its data table after the execution and is executed automatically on definition. Fields inside it can then be accessed by using '.' operator.  
+**Box Unit** preserves its data table after the execution and is executed automatically on definition. Fields inside it can then be accessed by using the `.` operator.  
 Definition:  
 
 ```
@@ -396,20 +434,35 @@ For the expressions not listed here **Execution Syntax** behavior is identical t
 Definition:  
 
 ```
-foo = func @(arg1, arg2, arg3 => def_value, ...) {
-    expr1
-    expr2
+foo = func (arg1, arg2, arg3 => def_value, ...) {
     ...
 }
 ```  
 \
-Can be called using **invocation syntax**:  
+Or:
+```
+foo = func: arg1, arg2, arg3 => def_value, ... {
+    ...
+}
+```
+\
+Or:
+```
+foo = @: arg1, arg2, arg3 => def_value, ... {
+    ...
+}
+```
+\
+Or as a lambda expression:
+```
+foo = @: x, y -> x + y
+```
+Here the expression after the `->` token is wrapped in a `return` expression, so its result will be returned from the function without needing to explicitly use the `return` operator.
+
+\
+Functions can be called using **invocation syntax**:  
 
 ```
-result = foo(expr1, expr2, ...)
-
-/* or */
-
 result = foo(expr1, expr2, ...)
 ```
 
@@ -418,8 +471,8 @@ Functions can also be called by using **pseudo-method** syntax:
 ```
 value.func(arg1, arg2, ...)
 ```
-\
-The expression above is converted to `func(value, arg1, arg2, ...)` under the hood and can be applied even to literals, for example:  
+
+The expression above is internally rewritten as `func(value, arg1, arg2, ...)` and can be used even with literals, for example:  
 
 ```
 42.sqrt()
@@ -431,28 +484,6 @@ Explicit pseudo-method syntax:
 expr<-func(arg1, arg2, ...)
 ```
 This syntax skips all type deductions of `expr` and calls `func` as pseudo-method of `expr` immediately.
-
-### Invocation operator
-
-General definition of invocation is as follows:
-```
-expr$(expr1, expr2, ...)
-
-/* or */
-
-expr(expr1, expr2, ...)
-```
-
-The LHS expression `expr` can be:
-* An identifier expression: `foo(a, b, c)`
-* A reference: `(f = func @(x) {x + 1!})(123)`
-* A subscript operator: `list[expr]()`
-* Another invocation expression: `load("./test.mt0")()`
-* An inline **Unit** or a **Function** definition:
-  ```
-  {(a + b) << a!}({a = 5; b = 10})
-  func @(n) {-n!}(0.5)
-  ```
 
 ### Unevaluated expressions
 
@@ -471,8 +502,10 @@ y = 2
 /* Equivalent to x = 2 + 2 * 2 */
 <% "Result: " :: (x += y)
 ```
+<br>
 
 ### Container types
+
 ### Generic container operations
 
 * Remove element: `container[~expr]`, where `expr` is element's index for **Lists** / the element itself for **Sets** / key for **Maps**.
@@ -535,6 +568,13 @@ or
 * Insert a new element: `set[->expr]`
 * Test element's existence: `set[expr]`
 
+**Set operations:**  
+
+* Union: `a.union(b)`
+* Intersection: `a.intersect(b)`
+* Difference: `a.diff(b)`
+* Symmetric difference: `a.symdiff(b)`
+
 Map into another set:
 ```
 set.map(funcexpr)
@@ -588,7 +628,7 @@ class: ClassName @(
 \
 **Constructor** call syntax:  
 ```
-obj = ClassName.new(arg1, arg2, arg3)
+obj = new: ClassName(arg1, arg2, arg3)
 ```  
 \
 **Methods** or **fields** of an object can be accessed by using "dot operator" ( . ):  
@@ -640,7 +680,7 @@ var = defval: typeid
 
 Operator `defval` creates a new default-initialized Value of type `typeid`, where `typeid` is one of the [typeid literals](#data-types).  
 
-This can then be used in combination with type-keeping assignment `:=` and type assert `*[expr1] typesafe: expr2` to ensure that initial type of `var` remains unchanged.
+This can then be used in combination with type-keeping assignment `:=` and type assert `expr1 assert_type: typeid_expr` to ensure that initial type of `var` remains unchanged.
 
 ### Operators
 
@@ -654,6 +694,12 @@ Can be compared to one of [typeid literals](#data-types).
   ```
   %% (typeid: "foo") == type string /* Prints "true" */
   ```
+
+* `msg_expr assert: condition_expr`
+
+* `expr type_assert: typeid_expr`
+
+* `expr instanceof: typeid_expr`
 
 ### Generic Functions
 
@@ -708,8 +754,10 @@ ref = **foo
 
 ### System
 
-* `exec(str)` -- execute `str` as a system shell command. Returns a list of `$(stdout_str, return_value)`
 * `get_os_name()`
+
+**Module `system`:**
+* `exec(str)` -- execute `str` as a system shell command. Returns a list of `$(stdout_str, return_value)`
 
 **Get Methan0l version:**  
 * `get_version_code()`
@@ -728,11 +776,13 @@ ref = **foo
 
 ### Load modules
 
-* `load(path_str_expr)` -- load a Methan0l source file as a Unit.  
+* `load(path_str_expr)` -- load a Methan0l source file or a native module as a Unit.  
 
 Loaded Unit can then be immediately executed even without assigning it to an idfr: `load(path)()`  
 
 It can also be imported immediately: `load(path).import()`
+
+* `using_module: path_to_module` -- load a native / .mt0 module and import it into the current scope.
 
 ### Check if current Unit is the program's entry point
 
