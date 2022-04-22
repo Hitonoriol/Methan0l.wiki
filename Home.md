@@ -1,45 +1,4 @@
-# Methan0l Documentation<br>`[v0.2.1 | Revision 12]`
-## Contents
-
-### Basic Syntax
-
-* [Grammar](#grammar)
-* [Data Types](#data-types)
-* [Syntax](#syntax)
-  * [Comments](#comments)
-  * [Scopes](#scopes)
-  * [Basic Operators](#operators)
-  * [Conditional expressions](#conditional-ternary-operator)
-  * [Loops](#loops)
-  * [Return operator](#return-operator)
-* [Reserved Identifiers](#reserved-identifiers)
-* [Units](#units)
-* [Execution Syntax](#execution-syntax)
-* [Functions](#functions)
-* [Lazy evaluation](#unevaluated-expressions)
-* [Container types](#container-types)
-  * [Lists](#lists)
-  * [Sets](#sets)
-  * [Maps](#maps)
-* [Classes](#custom-types-classes)
-
-
-### Inbuilt Library Functions
-
-* [LibIO](#libio)
-* [LibData](#libdata)
-* [LibUnit](#libunit)
-* [LibMath](#libmath)
-* [LibString](#libstring)
-
-
-### Inbuilt Classes
-
-* [File](#file)
-* [Random](#random)
-
----
-<br>
+# Methan0l Documentation<br>`[v0.2.1 | Revision 13]`
 
 ## Grammar
 
@@ -654,9 +613,11 @@ Objects can be **copied** using `objcopy: obj` operator.
 
 ---
 
-# Inbuilt Library Functions
+<br>
 
-# LibIO
+# Inbuilt library functions
+
+## LibIO
 ## Input / Output Operators & Functions
 
 **Input** operator:  
@@ -669,7 +630,7 @@ Usage: `foo = read_line()`
 **Output** operators:  
 `<% expr`, `%% expr`
 
-# LibData
+## LibData
 ## Data structure operators & functions
 
 ### Define a value of type
@@ -767,7 +728,7 @@ ref = **foo
 * `get_version()` -- returns version string
 
 
-# LibUnit
+## LibUnit
 ## Functions & operators related to Units
 
 ### Persistence
@@ -815,7 +776,7 @@ If `unit` is **non-persistent**, it's executed first and `action` is executed af
 
 * `value("idfr_name")` -- global scope lookup.
 
-# LibMath
+## LibMath
 ## Common math functions
 
 ### Trigonometry
@@ -852,7 +813,7 @@ If `unit` is **non-persistent**, it's executed first and `action` is executed af
 * `abs(x)`
 
 
-# LibString
+## LibString
 ## Common String functions
 
 ### Functions that don't modify String contents
@@ -878,10 +839,11 @@ If `unit` is **non-persistent**, it's executed first and `action` is executed af
 
 ---
 
+<br>
 
 # Inbuilt Classes
 
-# File
+## File
 
 ### Constructor:
 
@@ -944,7 +906,10 @@ Doesn't require the `file` to be `open()`'d.
 
 #### Accessible fields
 
-* `file.eof` -- **Boolean** **Value**. Set only after calling read operations. **True** if the end of the managed file has been reached.
+* `file.eof` -- **Boolean** **Value**. Set only after calling read operations. **True** if the end of the managed file has been reached.  
+
+\
+! All **File** methods (that don't modify the state of the object) can be invoked statically.
 
 
 # Random
