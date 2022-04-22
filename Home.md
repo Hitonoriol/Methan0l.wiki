@@ -1,6 +1,15 @@
-# Methan0l Documentation<br>`[v0.2.1 | Revision 13]`
+# Methan0l Documentation
 
-## Grammar
+
+## Aliases in this document
+
+* `expr` -- any expression.
+* `idfr` -- identifier, alphanumeric name (underscores can be a part of idfr too) associated with a **Value**.  
+
+
+## Introduction
+
+Methan0l is a general-purpose interpreted programming language.  
 
 Every Methan0l program is a **Unit** - a block of expressions that can return a **Value**.  
 
@@ -71,28 +80,47 @@ Every parentless expression is **executed** by the interpreter while expressions
   * Typeid literal: `Expression`
   * Returned by `noeval: expr` operator
 
-## Syntax
+## Identifiers
 
-Aliases used in this section:  
-`expr` -- any expression.
-`idfr` -- identifier, alphanumeric name (underscores can be a part of idfr too) associated with a **Value**.  
+Identifiers (variables) are dynamically-typed and can be accessed either **locally** or **globally**.  
 
-### Comments
+**Local access** is performed just by referencing the identifier's name:  
+
+```
+{
+	x = 123
+	foo(x) /* Access local variable x */
+}
+```
+
+\
+**Global access** is used to access variables from the parent scopes (if the current unit is not **weak**):
+
+```
+x = "global value"
+{
+	x = "local value"
+	foo(#x) /* Access x from the outer scope */
+}
+```
+
+## Comments
 
 There's only one type of comments supported:  
 `/* Comment text */`.  
 
-### Scopes
+## Scopes
 
-By default, **Units** can only access idfrs in their local scope (or up to the first **Regular Unit** in case of **Weak Units**).  
+Each **Unit** has its own local scope. By default, **Units** can only access idfrs in it (or up to the first **Regular Unit** in case of **Weak Units**).  
 To access an idfr from the global scope, use **#** prefix before it:  
 `foo = #global_idfr`  
 
-### Operators
+## Operators
 
-Operator exprs can be grouped using `(` `)`.  
+Most Methan0l operators have traditional behavior that doesn't differ from any other language.  
+Operator expressions can also be grouped using `(` `)`.  
 
-#### Precedence
+## Operator precedence
 
 The higher the precedence level is, the tighter the operators are bound to their operands.
 
@@ -122,7 +150,7 @@ The higher the precedence level is, the tighter the operators are bound to their
 | `()`| 22|
 | `++`, `--` (postfix)| 23|
 
-#### Assignment
+## Assignment expressions
 
 **Copy assignment**  
 Any expression's evaluated result can be assigned to an identifier:     
@@ -140,7 +168,7 @@ Move assignment is evaluated **left-to-right**.
 Evaluates `expr` and converts it to the `dest_expr`'s type before assigning to it.  
 Type-keeping assignment is evaluated **right-to-left**.  
 
-#### Input / Output
+## Input / output operators
 
 **Input** operator: `%> idfr` -- get a value from stdin, deduce its type and assign it to the specified identifier.  
 
@@ -150,7 +178,7 @@ Type-keeping assignment is evaluated **right-to-left**.
 * `%% expr` -- convert `expr`'s Value to string and print it out to stdout.
 * `<% expr`  -- print with trailing newline.
 
-#### Arithmetic
+## Arithmetic operators
 
 If at least one operand of the expr is **Float**, the result is also **Float** (except for the case of bitwise operators and `%` -- only **Integer**s are supported, no implicit conversion is performed). Otherwise **Integer** arithmetic is performed.  
 
@@ -164,18 +192,18 @@ If at least one operand of the expr is **Float**, the result is also **Float** (
 `++`, `--` (both prefix and postfix)  
 `-`, `~` (prefix)  
 
-#### String
+## String operators
 
 `::` -- concatenation operator, converts operands to string and creates a new String **Value** with the result of concatenation.  
 Example: `result = "One " :: 2 :: " " :: 3.0`.  
 
-#### Comparison
+## Comparison operators
 
 `==`, `!=`, `>`, `>=`, `<`, `<=`  
 
 Equals operator `==` works for every type (including Units -- in their case expression lists are compared), while all others are implemented only for numeric types.  
 
-#### Logical
+## Logical operators
 
 Binary:  
 `&&`, `||`, `^^`  
@@ -183,13 +211,46 @@ Binary:
 Unary:  
 `!`  
 
-### Conditional (Ternary) Operator
+## Reference operator
+
+Get a reference to the **Value** associated with identifier:  
+`**idfr`
+
+Example:  
+
+```
+foo = 123
+ref = **foo
+/* Now <foo> and <ref> point at the same Value */
+
+%% ++ref	<-- Outputs 124
+```
+
+\
+**!** To assign a reference to a variable it's always required to use the `**` operator before the expression being assigned, even if it evaluates to a reference. Otherwise, a copy of the value behind the reference will be assigned. Example:  
+
+```
+f = func: x -> x *= 10 /* Explicit `**` is required only when assigning  */
+foo = 123
+
+bar = f(**foo)
+/* `bar` is now an Int variable = 1230
+ * (f() call evaluated to a copy instead of reference),
+ * `foo` is now = 1230 */
+
+baz = **f(**foo)
+/* `baz` is now a Reference to `foo` = 12300,
+ * so any subsequent changes to `baz` will modify
+ * the value of `foo` */
+```
+
+## Conditional (Ternary) Operator
 
 `condition ? expr_then : expr_else`  
 
 The condition is converted to Boolean and if true, the **Then** expression is evaluated and returned; otherwise -- the **Else** expression result is returned.  
 
-### If-else statements
+## If-else statements
 
 If-else operator in **Methan0l** uses the same syntax as ternary operator, but with `if` and `else` words used before the conditions and in between the **then** and **else** branches:
 
@@ -223,9 +284,9 @@ if (condition1) ? {
 
 ```  
 
-### Loops
+## Loops
 
-#### For loop
+### For loop
 
 ```
 for (i = 0, i < 10, ++i) {
@@ -233,7 +294,7 @@ for (i = 0, i < 10, ++i) {
 }
 ```
 
-#### While loop
+### While loop
 
 ```
 while (#i < 10) {
@@ -242,7 +303,7 @@ while (#i < 10) {
 }
 ```
 
-#### Foreach loop
+### Foreach loop
 
 ```
 for (as_elem, list) {
@@ -250,7 +311,7 @@ for (as_elem, list) {
 }
 ```  
 
-### Return operator
+## Return operator
 
 Return operators stop the execution of a **Unit** and returns the result of the provided expr evaluation.  
 
@@ -260,7 +321,7 @@ Return operators stop the execution of a **Unit** and returns the result of the 
 **Postfix:**
 * `expr!` -- return by **partial copy**.  
 
-### Break expression
+## Break expression
 
 You can interrupt a loop via the break expression:  
 
@@ -268,13 +329,13 @@ You can interrupt a loop via the break expression:
 return: break
 ```
 
-### Reserved Identifiers
+## Reserved Identifiers
 
 * `nil` and `void` -- evaluate to an empty **Value**  
 * `newl` -- evaluates to the newline character  
 * `true` and `false` -- evaluate to Boolean **Value**  
 
-### Units
+## Units
 
 **Regular Unit** can be defined using the following syntax:  
 
@@ -303,20 +364,7 @@ result = unit() /* <-- unit's return will be captured, if exists */
 
 ```
 
-### Pseudo-function invocation
-
-**Units** can also be invoked with a single argument that's also **Unit** (**Init Block**). **Init block** will be executed before the **Unit** being invoked and the  resulting **Data Table** (which stores all identifiers local to the **Unit**) will be shared between them. This syntax can be used to "inject" identifiers into a **Unit** when calling it, for example:  
-
-```
-ratio = {
-	if (b == 0) ? {"inf"!}
-	return: (a / b) * 100.0
-}
-
-%% "a is " :: ratio({a = 9.125; b = 13}) :: "% of b" :: newl
-```
-
-### Weak Units
+## Weak Units
 
 Return from a **Weak Unit** also causes all subsequent **Weak Units** stop their execution & carry the returned value up to the first **Regular Unit**. Typical use case for this is loop / conditional operator body.  
 **Weak Units** can also access idfrs from the scopes above the current one up to the first **Regular Unit** without using the **#** prefix.  
@@ -332,7 +380,7 @@ Definition:
 }
 ```
 
-### Box Units
+## Box Units
 
 **Box Unit** preserves its data table after the execution and is executed automatically on definition. Fields inside it can then be accessed by using the `.` operator.  
 Definition:  
@@ -357,9 +405,23 @@ Any Non-persistent Unit can also be converted to **Box Unit** using `unit.make_b
 module.import()
 ```
 
-This effectively executes all expressions of `module` in the current scope.
+This effectively executes all expressions of `module` in the current scope.  
 
-### Execution Syntax
+
+## Pseudo-function invocation
+
+**Units** can also be invoked with a single argument that's also **Unit** (**Init Block**). **Init block** will be executed before the **Unit** being invoked and the  resulting **Data Table** (which stores all identifiers local to the **Unit**) will be shared between them. This syntax can be used to "inject" identifiers into a **Unit** when calling it, for example:  
+
+```
+ratio = {
+	if (b == 0) ? {"inf"!}
+	return: (a / b) * 100.0
+}
+
+%% "a is " :: ratio({a = 9.125; b = 13}) :: "% of b" :: newl
+```
+
+## Execution Syntax
 
 Execution syntax can be used with any expression:  
 
@@ -388,7 +450,7 @@ unit	/* <-- Execution syntax, unit will be executed */
 \
 For the expressions not listed here **Execution Syntax** behavior is identical to **Evaluation**.  
 
-### Functions
+## Functions
 
 Definition:  
 
@@ -444,7 +506,7 @@ expr<-func(arg1, arg2, ...)
 ```
 This syntax skips all type deductions of `expr` and calls `func` as pseudo-method of `expr` immediately.
 
-### Unevaluated expressions
+## Unevaluated expressions
 
 Can be created by using the following syntax:  
 
@@ -463,9 +525,9 @@ y = 2
 ```
 <br>
 
-### Container types
+## Container types
 
-### Generic container operations
+## Generic container operations
 
 * Remove element: `container[~expr]`, where `expr` is element's index for **Lists** / the element itself for **Sets** / key for **Maps**.
 
@@ -490,7 +552,7 @@ y = 2
     * A 1-arg function for **Lists** and **Sets**.
     * A 2-arg function for **Maps** (where 1st argument holds a copy of the current key and 2nd holds a **reference** to the current **Value**).  
 
-### Lists
+## Lists
 
 Definition:  
 `list = $(expr, expr, expr, ...)`  
@@ -517,7 +579,7 @@ list.map(funcexpr)
 
 Where `funcexpr` is a 1-arg function.
 
-### Sets
+## Sets
 
 Definition:  
 `set = defset $(expr, expr, expr, ...)`  
@@ -539,7 +601,7 @@ Map into another set:
 set.map(funcexpr)
 ```
 
-### Maps
+## Maps
 
 Definition:  
 `map = @(key1 => val_expr1, key2 => val_expr2, ...)`  
@@ -562,7 +624,7 @@ do $(key, map.list_of$(keys)) -> {
 }
 ```  
 
-### Custom Types (Classes)
+## Classes
 
 Definition:  
 ```
@@ -617,8 +679,7 @@ Objects can be **copied** using `objcopy: obj` operator.
 
 # Inbuilt library functions
 
-## LibIO
-## Input / Output Operators & Functions
+## Input / output operators & functions `[LibIO]`
 
 **Input** operator:  
 `%> idfr`
@@ -630,8 +691,9 @@ Usage: `foo = read_line()`
 **Output** operators:  
 `<% expr`, `%% expr`
 
-## LibData
-## Data structure operators & functions
+
+## Data structure operators & functions `[LibData]`
+
 
 ### Define a value of type
 
@@ -698,21 +760,6 @@ Set **{start, start + step, ..., n - 1}**:
 range(start, n, step)
 ```  
 
-### Reference operator
-
-Get a reference to the **Value** associated with identifier:  
-`**idfr`
-
-Example:  
-
-```
-foo = 123
-ref = **foo
-/* Now <foo> and <ref> point at the same Value */
-
-%%(++ref)	<-- Outputs 124
-```
-
 ### System
 
 * `get_os_name()`
@@ -777,7 +824,7 @@ If `unit` is **non-persistent**, it's executed first and `action` is executed af
 * `value("idfr_name")` -- global scope lookup.
 
 ## LibMath
-## Common math functions
+### Common math functions
 
 ### Trigonometry
 
@@ -814,7 +861,7 @@ If `unit` is **non-persistent**, it's executed first and `action` is executed af
 
 
 ## LibString
-## Common String functions
+### Common String functions
 
 ### Functions that don't modify String contents
 
@@ -912,7 +959,7 @@ Doesn't require the `file` to be `open()`'d.
 ! All **File** methods (that don't modify the state of the object) can be invoked statically.
 
 
-# Random
+## Random
 
 ### Constructors:
 
