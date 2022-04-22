@@ -104,6 +104,13 @@ x = "global value"
 }
 ```
 
+## Reserved Identifiers
+
+* `nil` and `void` -- evaluate to an empty value  
+* `newl` -- evaluates to the newline character  
+* `true` and `false` -- evaluate to **Boolean**  
+* [Type literals](#data-types) -- evaluate to **Int**, can be used in RHS of `expr instanceof: int_expr` operator, compared to the result of `typeid: expr` operator, etc.
+
 ## Comments
 
 There's only one type of comments supported:  
@@ -120,7 +127,7 @@ To access an idfr from the global scope, use **#** prefix before it:
 Most Methan0l operators have traditional behavior that doesn't differ from any other language.  
 Operator expressions can also be grouped using `(` `)`.  
 
-## Operator precedence
+### Operator precedence
 
 The higher the precedence level is, the tighter the operators are bound to their operands.
 
@@ -150,7 +157,7 @@ The higher the precedence level is, the tighter the operators are bound to their
 | `()`| 22|
 | `++`, `--` (postfix)| 23|
 
-## Assignment expressions
+### Assignment expressions
 
 **Copy assignment**  
 Any expression's evaluated result can be assigned to an identifier:     
@@ -168,7 +175,7 @@ Move assignment is evaluated **left-to-right**.
 Evaluates `expr` and converts it to the `dest_expr`'s type before assigning to it.  
 Type-keeping assignment is evaluated **right-to-left**.  
 
-## Input / output operators
+### Input / output operators
 
 **Input** operator: `%> idfr` -- get a value from stdin, deduce its type and assign it to the specified identifier.  
 
@@ -178,7 +185,7 @@ Type-keeping assignment is evaluated **right-to-left**.
 * `%% expr` -- convert `expr`'s Value to string and print it out to stdout.
 * `<% expr`  -- print with trailing newline.
 
-## Arithmetic operators
+### Arithmetic operators
 
 If at least one operand of the expr is **Float**, the result is also **Float** (except for the case of bitwise operators and `%` -- only **Integer**s are supported, no implicit conversion is performed). Otherwise **Integer** arithmetic is performed.  
 
@@ -192,18 +199,18 @@ If at least one operand of the expr is **Float**, the result is also **Float** (
 `++`, `--` (both prefix and postfix)  
 `-`, `~` (prefix)  
 
-## String operators
+### String operators
 
 `::` -- concatenation operator, converts operands to string and creates a new String **Value** with the result of concatenation.  
 Example: `result = "One " :: 2 :: " " :: 3.0`.  
 
-## Comparison operators
+### Comparison operators
 
 `==`, `!=`, `>`, `>=`, `<`, `<=`  
 
 Equals operator `==` works for every type (including Units -- in their case expression lists are compared), while all others are implemented only for numeric types.  
 
-## Logical operators
+### Logical operators
 
 Binary:  
 `&&`, `||`, `^^`  
@@ -211,7 +218,17 @@ Binary:
 Unary:  
 `!`  
 
-## Reference operator
+### Return operator
+
+Return operators stop the execution of a **Unit** and returns the result of the provided expr evaluation.  
+
+**Prefix:**
+* `return: expr` -- return by **partial copy** (copies only the pointer for heap-stored types, "full" copy can then be made via the `=` operator).
+
+**Postfix:**
+* `expr!` -- return by **partial copy**.  
+
+### Reference operator
 
 Get a reference to the **Value** associated with identifier:  
 `**idfr`
@@ -244,7 +261,7 @@ baz = **f(**foo)
  * the value of `foo` */
 ```
 
-## Conditional (Ternary) Operator
+### Conditional (Ternary) Operator
 
 `condition ? expr_then : expr_else`  
 
@@ -297,7 +314,7 @@ for (i = 0, i < 10, ++i) {
 ### While loop
 
 ```
-while (#i < 10) {
+while (i < 10) {
 	...
 	i++
 }
@@ -311,29 +328,13 @@ for (as_elem, list) {
 }
 ```  
 
-## Return operator
-
-Return operators stop the execution of a **Unit** and returns the result of the provided expr evaluation.  
-
-**Prefix:**
-* `return: expr` -- return by **partial copy** (copies only the pointer for heap-stored types, "full" copy can then be made via the `=` operator).
-
-**Postfix:**
-* `expr!` -- return by **partial copy**.  
-
-## Break expression
+### Break expression
 
 You can interrupt a loop via the break expression:  
 
 ```
 return: break
 ```
-
-## Reserved Identifiers
-
-* `nil` and `void` -- evaluate to an empty **Value**  
-* `newl` -- evaluates to the newline character  
-* `true` and `false` -- evaluate to Boolean **Value**  
 
 ## Units
 
@@ -347,7 +348,7 @@ unit = {
 }
 ```
 
-Exprs between `{` and `}` will be added to the **Unit**'s expr list. If assigned to an idfr, it then can be called either as a **pure expr** (returned value will be discarded in this case):  
+Exprs between `{` and `}` will be added to the **Unit**'s expr list. If assigned to an idfr, it then can be called either as a **pure expression** (returned value will be discarded in this case):  
 
 ```
 
@@ -363,6 +364,9 @@ or using the **invocation syntax**:
 result = unit() /* <-- unit's return will be captured, if exists */
 
 ```
+
+\
+Function bodies are always **regular** units.
 
 ## Weak Units
 
@@ -527,7 +531,7 @@ y = 2
 
 ## Container types
 
-## Generic container operations
+### Generic container operations
 
 * Remove element: `container[~expr]`, where `expr` is element's index for **Lists** / the element itself for **Sets** / key for **Maps**.
 
@@ -552,7 +556,7 @@ y = 2
     * A 1-arg function for **Lists** and **Sets**.
     * A 2-arg function for **Maps** (where 1st argument holds a copy of the current key and 2nd holds a **reference** to the current **Value**).  
 
-## Lists
+### Lists
 
 Definition:  
 `list = $(expr, expr, expr, ...)`  
@@ -579,7 +583,7 @@ list.map(funcexpr)
 
 Where `funcexpr` is a 1-arg function.
 
-## Sets
+### Sets
 
 Definition:  
 `set = defset $(expr, expr, expr, ...)`  
@@ -601,7 +605,7 @@ Map into another set:
 set.map(funcexpr)
 ```
 
-## Maps
+### Maps
 
 Definition:  
 `map = @(key1 => val_expr1, key2 => val_expr2, ...)`  
@@ -677,7 +681,7 @@ Objects can be **copied** using `objcopy: obj` operator.
 
 <br>
 
-# Inbuilt library functions
+## Inbuilt library functions
 
 ## Input / output operators & functions `[LibIO]`
 
@@ -775,8 +779,7 @@ range(start, n, step)
 * `get_version()` -- returns version string
 
 
-## LibUnit
-## Functions & operators related to Units
+## Functions & operators related to Units `[LibUnit]`
 
 ### Persistence
 
@@ -817,14 +820,13 @@ If `unit` is **non-persistent**, it's executed first and `action` is executed af
 
 ### Reflection
 
-#### Get a reference to identifier's value by name
+**Get a reference to identifier's value by name:**
 
-* `unit.value("idfr_name")` -- performs lookup in `unit`'s scope.
+* `unit.value("idfr_name")` or `unit["idfr_name"]` -- performs lookup in `unit`'s scope.
 
 * `value("idfr_name")` -- global scope lookup.
 
-## LibMath
-### Common math functions
+## Common math functions `[LibMath]`
 
 ### Trigonometry
 
@@ -860,8 +862,7 @@ If `unit` is **non-persistent**, it's executed first and `action` is executed af
 * `abs(x)`
 
 
-## LibString
-### Common String functions
+## Common String functions `[LibString]`
 
 ### Functions that don't modify String contents
 
@@ -888,7 +889,7 @@ If `unit` is **non-persistent**, it's executed first and `action` is executed af
 
 <br>
 
-# Inbuilt Classes
+## Inbuilt Classes
 
 ## File
 
@@ -994,7 +995,7 @@ If `seed` is not specified, a random one will be used (provided by `std::random_
 
 * `rnd.next_double(a, b)` -- returns next pseudo-random **Double Value** in range **[a; b - 1]**.
 
-### Random Boolean
+#### Random Boolean
 
 * `rnd.next_boolean()`	-- returns `true` with  **~50%** probability.
 
