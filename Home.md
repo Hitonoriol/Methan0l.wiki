@@ -139,9 +139,9 @@ The higher the precedence level is, the tighter the operators are bound to their
 | `=`, `->`, `:=`| 4|
 | `::`| 5|
 | `e1 ? e2 : e3`| 6|
-| `||`| 7|
+| <code>&#124;&#124;</code>| 7|
 | `&&`| 8|
-| `|`| 9|
+| <code>&#124;</code>| 9|
 | `^`| 10|
 | `&`| 11|
 | `==`, `!=`| 12|
