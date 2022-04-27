@@ -1,6 +1,6 @@
 # Methan0l Documentation
 
-Up-to-date as of [7ecbd88](https://github.com/Hitonoriol/Methan0l/compare/7ecbd88)
+Up-to-date as of [7ecbd88](https://github.com/Hitonoriol/Methan0l/compare/7ecbd88...main)
 
 ## Aliases in this document
 
